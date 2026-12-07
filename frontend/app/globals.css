@@ -2563,3 +2563,31 @@
 @layer utilities {
  .dashboard-hero h1 { font-size:20px;line-height:1.3;letter-spacing:-.4px; }
 }
+
+/* Compact typography for every ModalFrame dialog (2026-12-07). */
+.habit-dialog h1,
+.habit-dialog h2,
+.habit-dialog h3 {
+  font-size: 14px !important;
+  line-height: 1.35;
+}
+.habit-dialog label { font-size: 10.5px !important; }
+.habit-dialog input,
+.habit-dialog select,
+.habit-dialog textarea { font-size: 14px !important; }
+@media (min-width: 640px) and (pointer: fine) {
+  .habit-dialog input,
+  .habit-dialog select,
+  .habit-dialog textarea { font-size: 12px !important; }
+}
+
+/* Extra compact modal typography in installed PWA / TWA. */
+@media (display-mode: standalone), (display-mode: minimal-ui), (display-mode: fullscreen) {
+  .habit-dialog h1,
+  .habit-dialog h2,
+  .habit-dialog h3 { font-size: 13px !important; }
+  .habit-dialog label { font-size: 9.5px !important; }
+  .habit-dialog input,
+  .habit-dialog select,
+  .habit-dialog textarea { font-size: 13px !important; }
+}

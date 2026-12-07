@@ -12,7 +12,15 @@ Dokumen ini adalah panduan kerja untuk agent/AI yang mengimplementasikan project
 
 ## 🚦 STATUS TERKINI & NEXT STEPS
 > Selalu update section ini setiap akhir sesi kerja.
-> **Last updated:** 2026-12-07 (Bottom nav floating PWA)
+> **Last updated:** 2026-12-07 (Bottom nav floating + modal typography)
+
+### Tipografi modal dipadatkan — 2026-12-07
+- Atas permintaan pengguna, menambahkan blok CSS di akhir `frontend/app/globals.css` yang mengecilkan judul (14px), label (10.5px), serta input/select/textarea (14px; 12px untuk desktop pointer halus) pada semua dialog `ModalFrame` (`.habit-dialog`).
+- Cakupan: seluruh modal aplikasi (liburan, keuangan, tugas, makan, anak, dokumen, pengaturan, kalender, kenangan). Tidak menyentuh logika, backend, dependency, atau landing.
+- Catatan: input di layar sentuh kini di bawah 16px sehingga browser iOS dapat melakukan auto-zoom saat fokus; perlu dipantau saat uji perangkat fisik.
+- Verifikasi: frontend dev merespons `/login` HTTP 200 dan kompilasi modul tanpa error. Belum commit/push.
+- Tindak lanjut pengguna: banner install PWA (`frontend/components/pwa/InstallPrompt.tsx`) juga dirampingkan (ikon, padding, judul/deskripsi/tombol lebih kecil, offset mengikuti bottom nav yang lebih tipis).
+- Tambahan: khusus mode terinstall (`display-mode: standalone/minimal-ui/fullscreen`), judul modal 13px, label 9.5px, dan field 13px agar teks modal di PWA lebih kecil daripada browser biasa.
 
 ### Bottom nav floating (PWA) — 2026-12-07
 - Mengubah `frontend/components/layout/BottomNav.tsx` menjadi floating island khusus mobile/PWA (`lg:hidden`): pill melayang yang menghormati safe-area, latar emerald gelap dengan varian dark mode, ikon/label lebih ramping, dan indikator aktif lebih terang.
@@ -481,6 +489,9 @@ Dokumen ini adalah panduan kerja untuk agent/AI yang mengimplementasikan project
 | Fase 10 — Deployment | Dockerfile, docker-compose.prod.yml, GitHub Actions CI/CD | ✅ |
 
 ### 🔄 Perubahan Penting yang Sudah Dilakukan (sesi terakhir)
+
+#### Tipografi modal dipadatkan — 2026-12-07
+- Judul, label, dan field di semua modal `ModalFrame` dikecilkan lewat `.habit-dialog` di `frontend/app/globals.css`; rincian pada STATUS TERKINI.
 
 #### Bottom nav floating (PWA) — 2026-12-07
 - Bottom nav mobile dijadikan floating island gelap (menyesuaikan dark mode) dan dirampingkan; hanya `frontend/components/layout/BottomNav.tsx` yang berubah. Rincian pada STATUS TERKINI.
