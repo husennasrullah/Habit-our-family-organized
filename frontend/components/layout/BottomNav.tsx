@@ -14,9 +14,9 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Navigasi cepat"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 pb-safe shadow-[0_-3px_18px_rgba(32,45,80,0.04)] backdrop-blur-lg dark:bg-card/95 lg:hidden"
+      className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom,0px)+0.5rem)] z-30 mx-auto w-[calc(100%-1.5rem)] max-w-md rounded-[22px] border border-white/10 bg-primary-950/95 p-1 text-white shadow-[0_14px_34px_rgba(0,0,0,0.32)] backdrop-blur-xl dark:border-primary-300/20 dark:bg-primary-900/85 dark:shadow-[0_14px_34px_rgba(0,0,0,0.55)] lg:hidden"
     >
-      <ul className="flex px-1">
+      <ul className="flex">
         {items.map(({ href, label, icon: Icon }) => {
           const active = isNavigationActive(pathname, href);
           return (
@@ -25,21 +25,22 @@ export function BottomNav() {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-[72px] flex-col items-center justify-center gap-1 px-0.5 text-xs font-medium",
+                  "flex min-h-[54px] flex-col items-center justify-center gap-0.5 px-0.5 text-[10px] font-medium transition-colors",
                   active
-                    ? "text-primary-700 dark:text-primary-200"
-                    : "text-muted-foreground",
+                    ? "text-white dark:text-primary-50"
+                    : "text-white/55 hover:text-white/80 dark:text-primary-100/60 dark:hover:text-primary-50",
                 )}
               >
                 <span
                   className={cn(
-                    "flex h-7 w-12 items-center justify-center rounded-xl",
-                    active && "bg-primary-600 text-white shadow-sm",
+                    "flex h-6 w-10 items-center justify-center rounded-lg transition-colors",
+                    active &&
+                      "bg-primary-400 text-primary-950 shadow-sm dark:bg-primary-300 dark:text-primary-950",
                   )}
                 >
-                  <Icon size={20} strokeWidth={1.7} />
+                  <Icon size={17} strokeWidth={1.7} />
                 </span>
-                <span className="flex h-8 max-w-full items-center justify-center text-center leading-tight">
+                <span className="flex max-w-full items-center justify-center text-center leading-tight">
                   {label}
                 </span>
               </Link>

@@ -12,7 +12,32 @@ Dokumen ini adalah panduan kerja untuk agent/AI yang mengimplementasikan project
 
 ## 🚦 STATUS TERKINI & NEXT STEPS
 > Selalu update section ini setiap akhir sesi kerja.
-> **Last updated:** 2026-11-17 (Pengiriman arsip ide fitur)
+> **Last updated:** 2026-12-07 (Bottom nav floating PWA)
+
+### Bottom nav floating (PWA) — 2026-12-07
+- Mengubah `frontend/components/layout/BottomNav.tsx` menjadi floating island khusus mobile/PWA (`lg:hidden`): pill melayang yang menghormati safe-area, latar emerald gelap dengan varian dark mode, ikon/label lebih ramping, dan indikator aktif lebih terang.
+- Perubahan hanya di frontend; backend, data, dependency, dan landing tidak disentuh. `frontend/app/globals.css` tidak berubah pada hasil akhir setelah padding bawah dikembalikan ke nilai semula karena bar sudah dirampingkan.
+- Verifikasi: `npx tsc --noEmit` dan `npx eslint components/layout/BottomNav.tsx` lulus; frontend dev di 127.0.0.1:3000 merespons `/login` HTTP 200. Pengguna meminta push ke origin.
+
+### Masukan UI aplikasi — 2026-12-06
+- Meninjau screenshot QA desktop/mobile tema terang/gelap untuk dashboard, kalender, tugas, keuangan, jadwal makan, liburan, dan pengaturan; mencocokkan dengan source frontend serta panduan Web Interface Guidelines terkini.
+- Rekomendasi utama: ringkas kepadatan dashboard dan kalender di mobile, perjelas hierarki ringkasan keuangan, beri petunjuk bahwa tab Liburan dapat digeser dan dukungan keyboard/semantik tab, serta kurangi tautan kalender yang berulang di header modul.
+- Tidak mengubah aplikasi, konfigurasi, dependency, atau data. File yang diubah hanya `agents.md`; perubahan lokal sebelumnya dipertahankan. Tidak menjalankan aplikasi/tes/browser live; masukan berdasarkan screenshot fixture dan source. Next steps mengikuti pilihan prioritas pengguna.
+
+### Pembacaan proyek — 2026-12-06
+- Membaca panduan proyek, struktur monorepo, titik masuk backend, route dan middleware auth, alur data frontend, konfigurasi, serta workflow CI/CD. Aplikasi utama memakai Next.js 14 dan API Go/Fiber; landing statis memakai Next.js 16.
+- Tidak mengubah kode, konfigurasi, dependency, atau data. File yang diubah hanya `agents.md` sesuai aturan pencatatan; perubahan lokal yang sudah ada sebelumnya dipertahankan. Tidak menjalankan build/tes atau memeriksa layanan production karena tugas ini hanya pembacaan.
+- Status berikutnya mengikuti arahan pengguna. Catatan lama tentang server lokal adalah hasil 2026-11-27, bukan verifikasi kondisi server saat ini; domain publik landing, verifikasi CI/CD dan smoke test production tetap tercatat sebagai pekerjaan terbuka.
+
+### Menjalankan server lokal — 2026-11-27
+- Atas permintaan pengguna, backend `go run cmd/main.go`, frontend `npm run dev` pada 127.0.0.1:3000, dan landing `npm run dev` pada 127.0.0.1:3200 dijalankan. GET `/health`, `/login`, dan landing `/` masing-masing merespons HTTP 200.
+- Backend tersambung ke PostgreSQL dan Redis lokal. Startup menjalankan AutoMigrate/backfill pada database pengembangan; log menunjukkan tiga task lama mendapat `completed_at` dan satu keluarga mendapat `invite_expires_at`. MinIO tetap mati sesuai arahan terbaru pengguna; operasi file backend dinonaktifkan sementara. VAPID belum dikonfigurasi sehingga notifikasi meal plan nonaktif.
+- Next.js landing sempat membuat `landing/AGENTS.md` dan mengubah `landing/next-env.d.ts`; keduanya dikembalikan setelah server siap. Tidak mengubah kode aplikasi, dependency, atau env. File yang diubah hanya `agents.md`; tidak commit/push. Next steps mengikuti arahan pengguna.
+
+### Pembacaan konteks proyek — 2026-11-27
+- Membaca panduan `agents.md`, `AGENT.md`, `README.md`, ringkasan `family-hub-plan.md`, struktur frontend/backend/landing, package dan titik masuk backend. Working tree bersih sebelum pencatatan.
+- Tidak mengubah fitur, data, dependency, atau konfigurasi; file yang diubah hanya `agents.md` untuk memenuhi aturan pencatatan sesi. Tidak menjalankan build/tes karena pekerjaan ini hanya pembacaan.
+- Status dan next steps tetap mengikuti catatan terbaru: ide fitur dan monetisasi ditunda; landing publik menunggu domain; CI/CD dan integrasi production masih perlu diverifikasi bila menjadi scope. Tidak commit/push.
 
 ### Pengiriman arsip ide fitur — 2026-11-17
 - Pengguna meminta push. Paket hanya docs/feature-research.md dan agents.md, mencakup arsip delapan ide serta catatan sesi. Branch main sinkron dengan origin/main sebelum commit; diff whitespace diperiksa. Tidak ada perubahan aplikasi atau tes aplikasi baru.
@@ -456,6 +481,21 @@ Dokumen ini adalah panduan kerja untuk agent/AI yang mengimplementasikan project
 | Fase 10 — Deployment | Dockerfile, docker-compose.prod.yml, GitHub Actions CI/CD | ✅ |
 
 ### 🔄 Perubahan Penting yang Sudah Dilakukan (sesi terakhir)
+
+#### Bottom nav floating (PWA) — 2026-12-07
+- Bottom nav mobile dijadikan floating island gelap (menyesuaikan dark mode) dan dirampingkan; hanya `frontend/components/layout/BottomNav.tsx` yang berubah. Rincian pada STATUS TERKINI.
+
+#### Masukan UI aplikasi — 2026-12-06
+- Review screenshot dan source frontend untuk rekomendasi UI; hanya `agents.md` diperbarui. Rincian pada STATUS TERKINI.
+
+#### Pembacaan proyek — 2026-12-06
+- Meninjau arsitektur dan status proyek. Hanya `agents.md` diperbarui; rincian pada STATUS TERKINI.
+
+#### Menjalankan server lokal — 2026-11-27
+- Backend, frontend, dan landing aktif serta merespons HTTP 200. PostgreSQL/Redis tersedia, MinIO dibiarkan mati sesuai arahan pengguna; detail pada STATUS TERKINI.
+
+#### Pembacaan konteks proyek — 2026-11-27
+- Panduan, status terbaru, struktur monorepo, rencana utama, dan titik masuk aplikasi dibaca. Hanya `agents.md` diperbarui; rincian pada STATUS TERKINI.
 
 #### Rekap pengiriman landing — 2026-11-16
 - agents.md mencatat tiga push/publikasi landing terakhir, batas keputusan tagline/Liburan/audiens keluarga, serta menyelaraskan next steps dan struktur monorepo. Hanya dokumentasi; detail pada STATUS TERKINI.
