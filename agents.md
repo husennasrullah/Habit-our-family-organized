@@ -12,7 +12,26 @@ Dokumen ini adalah panduan kerja untuk agent/AI yang mengimplementasikan project
 
 ## 🚦 STATUS TERKINI & NEXT STEPS
 > Selalu update section ini setiap akhir sesi kerja.
-> **Last updated:** 2026-12-09 (Susun ulang sidebar + menu bawah dengan tombol Catat cepat)
+> **Last updated:** 2026-12-09 (Tugas: tampilan baru, tugas berulang, hak akses anak, persetujuan, pengingat)
+
+### Tugas: tampilan baru + berulang + persetujuan anak + pengingat — 2026-12-09
+- **Backend**
+  - `services/task_recurrence.go`: aturan `daily` · `weekly:1,3,5` (1 = Senin) · `monthly:15` (bulan pendek → tanggal terakhir). Kejadian berikutnya dibuat saat tugas diselesaikan (`spawnNext`, sekali per tugas lewat `tasks.next_task_id`), tidak lebih awal dari hari ini. Tugas berulang tanpa tanggal mulai di kejadian pertama mulai hari ini.
+  - Hak akses (`cmd/main.go`): buat/ubah/hapus/approve hanya admin & member. `PATCH /tasks/:id/complete` dan `/reopen` juga untuk anak, tetapi hanya tugas miliknya atau yang belum dibagikan (diklaim saat dicentang) → `ErrTaskForbidden` 403. Hanya-lihat tidak boleh apa pun. Tugas tidak ada → 404.
+  - Persetujuan: `families.task_approval` (default true; `GET/PUT /tasks/settings`, ubah = admin). Anak mencentang → `tasks.needs_approval = true`; leaderboard mengabaikannya sampai `PATCH /:id/approve`. Menolak = `reopen` oleh orang tua.
+  - `GET /tasks` tidak memuat tugas selesai lebih dari 30 hari.
+  - `scheduler/task_notifier.go`: 06:30 WIB tiap anggota menerima tugasnya (hari ini + terlambat); orang tua juga jumlah "belum dibagikan" dan "menunggu dicek". `POST /push/subscribe` kini boleh untuk anak.
+  - Migrasi `019_task_recurrence_approval.sql` (AutoMigrate). Tes baru: `task_recurrence_test.go`, `task_notifier_test.go`.
+  - Tes integrasi finance dan calendar-feed kini me-migrasi `bills` dan `bill_payments`. Sebelumnya keduanya gagal sejak Tagihan masuk ke daftar pengeluaran dan kalender.
+- **Frontend**
+  - `tasks/page.tsx` ditulis ulang: kartu progres pekan ini, chip Tugasku/Semua/Siapa saja (anak default Tugasku), pencarian lewat ikon, daftar per tenggat (Terlambat · Hari ini · Minggu ini · Nanti · Tanpa tenggat), "Perlu dicek" di atas untuk orang tua (Setujui / Belum beres), dan "Selesai pekan ini" yang bisa dilipat.
+  - `TaskCard` ringkas: centang bulat, avatar, tenggat, pengulangan, poin, menu ⋯ via `ActionMenu`.
+  - `TaskModal` jadi lembar bawah: chip anggota, tenggat cepat, Ulangi (Sekali/Harian/Mingguan + hari/Bulanan), preset poin. Status "Dikerjakan" dihapus dari UI (data lama tetap dianggap belum selesai).
+  - `components/shared/ConfirmDialog.tsx` menggantikan `confirm()` di Tugas. `TaskSettingsCard` dipasang di Pengaturan.
+  - Beranda: centang dinonaktifkan untuk tugas orang lain (anak). Aksi cepat "Tugas" hanya untuk dewasa.
+  - Garis fokus judul modal dihilangkan (`.habit-dialog [tabindex="-1"]:focus`).
+  - `lib/tasks.ts` baru: `groupTasks`, `weekProgress`, `filterTasks`, `canCompleteTask`, serta parse/build/describe pengulangan.
+- **Verifikasi:** `go test ./...` (dengan `HABIT_TEST_DATABASE_URL`), `npm test` (52), tsc, lint, `next build`. E2E API 33/33. UI Chrome 390 terang/gelap dan 1440, sebagai admin dan anak: setujui, tambah mingguan, hapus lewat dialog, cari, anak menyelesaikan, tugas saudara terkunci, sakelar pengaturan. Tidak ada error runtime.
 
 ### Susun ulang sidebar + menu bawah dengan tombol "Catat cepat" — 2026-12-09
 - `lib/navigation.ts`: grup baru `NAV_GROUPS` = Harian (Beranda, Ibadah, Tugas, Kalender, Jadwal Makan) · Keuangan (Keuangan, Tagihan) · Keluarga (Anak, Liburan, Kenangan, Dokumen) · Akun. Sidebar menyembunyikan grup yang kosong untuk peran itu (mis. Keuangan bagi anak).

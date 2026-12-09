@@ -10,6 +10,7 @@ export const taskKeys = {
   all: ["tasks"] as const,
   list: (params: Record<string, string>) => ["tasks", params] as const,
   leaderboard: ["tasks", "leaderboard"] as const,
+  settings: ["tasks", "settings"] as const,
 };
 
 // ─── DTOs ────────────────────────────────────────────────────────────────────
@@ -96,6 +97,55 @@ export function useCompleteTask() {
       return data.data;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: taskKeys.all }),
+  });
+}
+
+/** Buka kembali tugas selesai; untuk orang tua juga berarti menolak hasil anak. */
+export function useReopenTask() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { data } = await api.patch<ApiResponse<Task>>(`/tasks/${id}/reopen`);
+      return data.data;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: taskKeys.all }),
+  });
+}
+
+export function useApproveTask() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { data } = await api.patch<ApiResponse<Task>>(`/tasks/${id}/approve`);
+      return data.data;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: taskKeys.all }),
+  });
+}
+
+export interface TaskSettings {
+  approval: boolean;
+}
+
+export function useTaskSettings() {
+  return useQuery({
+    queryKey: taskKeys.settings,
+    queryFn: async () => {
+      const { data } = await api.get<ApiResponse<TaskSettings>>("/tasks/settings");
+      return data.data;
+    },
+    staleTime: 60_000,
+  });
+}
+
+export function useUpdateTaskSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (settings: TaskSettings) => {
+      const { data } = await api.put<ApiResponse<TaskSettings>>("/tasks/settings", settings);
+      return data.data;
+    },
+    onSuccess: (data) => qc.setQueryData(taskKeys.settings, data),
   });
 }
 

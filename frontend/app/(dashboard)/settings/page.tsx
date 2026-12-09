@@ -18,6 +18,7 @@ import {
   X,
   Trash2,
   House,
+  ListChecks,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuthStore } from "@/stores/authStore";
@@ -27,6 +28,7 @@ import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { MemberAvatar } from "@/components/shared/MemberAvatar";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { ModalFrame } from "@/components/shared/ModalFrame";
+import { TaskSettingsCard } from "@/components/tasks/TaskSettingsCard";
 import { QueryError } from "@/components/shared/QueryError";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -322,10 +324,20 @@ export default function SettingsPage() {
           </Section>
           <Section title="Notifikasi" icon={<Bell size={16} />}>
             <PushSettings
-              enabled={user?.role === "admin" || user?.role === "member"}
+              enabled={
+                user?.role === "admin" ||
+                user?.role === "member" ||
+                user?.role === "child"
+              }
               key={user?.id}
             />
           </Section>
+          {user?.family_id &&
+            (user.role === "admin" || user.role === "member") && (
+              <Section title="Tugas keluarga" icon={<ListChecks size={16} />}>
+                <TaskSettingsCard canEdit={user.role === "admin"} />
+              </Section>
+            )}
           <Section title="Keamanan akun" icon={<LockKeyhole size={16} />}>
             <p className="text-xs text-muted-foreground leading-relaxed">
               {user?.auth_provider === "google"
@@ -573,7 +585,7 @@ function PushSettings({ enabled }: { enabled: boolean }) {
   return (
     <div>
       <p className="text-xs text-muted-foreground leading-relaxed">
-        Pengingat Jadwal Makan, tagihan, dan ibadah (adzan, dzikir, puasa) pada perangkat ini.
+        Pengingat tugas harian, Jadwal Makan, tagihan (orang tua), dan ibadah (adzan, dzikir, puasa) pada perangkat ini.
       </p>
       {supported === false ? (
         <p className="mt-2 text-xs text-muted-foreground">

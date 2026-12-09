@@ -11,6 +11,8 @@ type Family struct {
 	Name            string     `gorm:"not null"                  json:"name"`
 	InviteCode      string     `gorm:"uniqueIndex;not null"      json:"invite_code,omitempty"`
 	InviteExpiresAt *time.Time `json:"invite_expires_at,omitempty"`
+	// TaskApproval: tugas yang diselesaikan anak perlu dicek orang tua sebelum poinnya dihitung.
+	TaskApproval bool `gorm:"not null;default:true" json:"task_approval"`
 
 	Members []FamilyMember `gorm:"foreignKey:FamilyID" json:"members,omitempty"`
 }

@@ -68,7 +68,7 @@ func TestCalendarNativeValidation(t *testing.T) {
 func TestCalendarFeedProjectsSourcesAndIsolation(t *testing.T) {
 	db := financeDB(t)
 	db.Config.DisableForeignKeyConstraintWhenMigrating = true
-	if err := db.AutoMigrate(&models.Family{}, &models.FamilyMember{}, &models.Event{}, &models.Task{}, &models.MealPlan{}, &models.Memory{}, &models.KidProfile{}, &models.VaccineRecord{}, &models.GrowthRecord{}, &models.HealthRecord{}, &models.Milestone{}, &models.Trip{}, &models.TripItinerary{}, &models.TripExpense{}); err != nil {
+	if err := db.AutoMigrate(&models.Family{}, &models.FamilyMember{}, &models.Event{}, &models.Task{}, &models.MealPlan{}, &models.Memory{}, &models.KidProfile{}, &models.VaccineRecord{}, &models.GrowthRecord{}, &models.HealthRecord{}, &models.Milestone{}, &models.Trip{}, &models.TripItinerary{}, &models.TripExpense{}, &models.Bill{}, &models.BillPayment{}); err != nil {
 		t.Fatal(err)
 	}
 	family, foreign, user := uuid.New(), uuid.New(), uuid.New()

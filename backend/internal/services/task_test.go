@@ -88,7 +88,7 @@ func TestTaskPersistenceIsolationAndLeaderboard(t *testing.T) {
 	if _, err := svc.Update(task.ID, UpdateTaskRequest{AssignedTo: TaskField[uuid.UUID]{Present: true, Value: &stranger}}, family); err == nil {
 		t.Fatal("foreign assignee update accepted")
 	}
-	if _, err := svc.Complete(task.ID, other); err == nil {
+	if _, err := svc.Complete(task.ID, other, TaskActor{MemberID: actor, Role: "admin"}); err == nil {
 		t.Fatal("foreign completion accepted")
 	}
 	if err := svc.Delete(task.ID, other); err == nil {
@@ -111,7 +111,7 @@ func TestTaskPersistenceIsolationAndLeaderboard(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_, e := svc.Complete(task.ID, family)
+			_, e := svc.Complete(task.ID, family, TaskActor{MemberID: actor, Role: "admin"})
 			if e != nil {
 				failures <- e
 			}
@@ -144,7 +144,7 @@ func TestTaskPersistenceIsolationAndLeaderboard(t *testing.T) {
 	if err != nil || task.CompletedAt != nil {
 		t.Fatal("reopen failed")
 	}
-	if _, err = svc.Complete(task.ID, family); err != nil {
+	if _, err = svc.Complete(task.ID, family, TaskActor{MemberID: actor, Role: "admin"}); err != nil {
 		t.Fatal(err)
 	}
 	if err = svc.Delete(task.ID, family); err != nil {

@@ -93,6 +93,8 @@ func main() {
 	go billNotifier.StartScheduler()
 	ibadahNotifier := scheduler.NewIbadahNotifier(ibadahService, pushSubRepo, &cfg.Push)
 	go ibadahNotifier.StartScheduler()
+	taskNotifier := scheduler.NewTaskNotifier(taskService, pushSubRepo, &cfg.Push)
+	go taskNotifier.StartScheduler()
 
 	// ─── Handlers ─────────────────────────────────────────────────────────────
 	authHandler     := handlers.NewAuthHandler(authService, &cfg.JWT, &cfg.Google)
@@ -169,12 +171,18 @@ func main() {
 
 	// Tasks / Chore routes
 	tasks := api.Group("/tasks", authMw, wsHub.Notify("tasks"))
+	adultTasks := middleware.RequireRole("admin", "member")
 	tasks.Get("", taskHandler.GetTasks)
 	tasks.Get("/leaderboard", taskHandler.GetLeaderboard)
-	tasks.Post("", taskHandler.CreateTask)
-	tasks.Put("/:id", taskHandler.UpdateTask)
-	tasks.Patch("/:id/complete", taskHandler.CompleteTask)
-	tasks.Delete("/:id", taskHandler.DeleteTask)
+	tasks.Get("/settings", taskHandler.GetSettings)
+	tasks.Put("/settings", middleware.RequireRole("admin"), taskHandler.UpdateSettings)
+	tasks.Post("", adultTasks, taskHandler.CreateTask)
+	tasks.Put("/:id", adultTasks, taskHandler.UpdateTask)
+	// Anak boleh menandai/membuka tugasnya sendiri (dicek di service); hanya-lihat tidak.
+	tasks.Patch("/:id/complete", middleware.RequireRole("admin", "member", "child"), taskHandler.CompleteTask)
+	tasks.Patch("/:id/reopen", middleware.RequireRole("admin", "member", "child"), taskHandler.ReopenTask)
+	tasks.Patch("/:id/approve", adultTasks, taskHandler.ApproveTask)
+	tasks.Delete("/:id", adultTasks, taskHandler.DeleteTask)
 
 	// Budget / Expense routes
 	// Keuangan hanya untuk admin dan anggota dewasa (bukan child/view_only).
@@ -325,7 +333,8 @@ func main() {
 	push := api.Group("/push")
 	push.Get("/subscription", authMw, pushHandler.Status)
 	push.Get("/vapid-key", handlers.GetVAPIDPublicKey(cfg.Push.VAPIDPublicKey, cfg.Push.VAPIDPrivateKey))
-	push.Post("/subscribe",   authMw, middleware.RequireRole("admin", "member"), pushHandler.Subscribe)
+	// Anak ikut berlangganan agar menerima pengingat tugas & ibadah miliknya.
+	push.Post("/subscribe",   authMw, middleware.RequireRole("admin", "member", "child"), pushHandler.Subscribe)
 	push.Delete("/subscribe", authMw, pushHandler.Unsubscribe)
 
 	// WebSocket route

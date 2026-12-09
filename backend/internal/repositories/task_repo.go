@@ -45,6 +45,9 @@ func (r *TaskRepository) GetByFamily(familyID uuid.UUID, opts TaskQueryOpts) ([]
 	if opts.DueDate != "" {
 		q = q.Where("due_date = ?", opts.DueDate)
 	}
+	if opts.DoneSince != nil {
+		q = q.Where("(status <> 'done' OR completed_at IS NULL OR completed_at >= ?)", *opts.DoneSince)
+	}
 
 	err := q.Order("due_date ASC NULLS LAST, created_at DESC").Find(&tasks).Error
 	return tasks, err
@@ -67,6 +70,7 @@ func (r *TaskRepository) GetLeaderboard(familyID uuid.UUID, since, until time.Ti
 		WHERE family_id = ?
 		  AND status = 'done'
 		  AND assigned_to IS NOT NULL
+		  AND needs_approval = FALSE
 		  AND completed_at >= ? AND completed_at < ?
 		  AND deleted_at IS NULL
 		GROUP BY assigned_to
@@ -81,6 +85,7 @@ type TaskQueryOpts struct {
 	AssignedTo *uuid.UUID
 	Status     models.TaskStatus
 	DueDate    string
+	DoneSince  *time.Time // tugas selesai sebelum waktu ini tidak ikut dimuat
 }
 
 type LeaderboardEntry struct {
@@ -115,4 +120,37 @@ func (r *TaskRepository) ValidateAssignee(familyID uuid.UUID, memberID *uuid.UUI
 		return errors.New("penanggung jawab harus anggota keluarga yang sama")
 	}
 	return nil
+}
+
+// Transaction menjalankan fn dalam satu transaksi database.
+func (r *TaskRepository) Transaction(fn func(*TaskRepository) error) error {
+	return r.db.Transaction(func(tx *gorm.DB) error { return fn(NewTaskRepository(tx)) })
+}
+
+// ApprovalRequired: apakah tugas yang diselesaikan anak perlu dicek orang tua.
+func (r *TaskRepository) ApprovalRequired(familyID uuid.UUID) (bool, error) {
+	var family models.Family
+	if err := r.db.Select("task_approval").First(&family, "id = ?", familyID).Error; err != nil {
+		return false, err
+	}
+	return family.TaskApproval, nil
+}
+
+func (r *TaskRepository) SetApproval(familyID uuid.UUID, required bool) error {
+	return r.db.Model(&models.Family{}).Where("id = ?", familyID).Update("task_approval", required).Error
+}
+
+// OpenDueBy: tugas yang belum selesai dengan tenggat hari ini atau lebih awal.
+func (r *TaskRepository) OpenDueBy(familyID uuid.UUID, today string) ([]models.Task, error) {
+	var tasks []models.Task
+	err := r.db.Where("family_id = ? AND status <> 'done' AND due_date IS NOT NULL AND due_date <= ?", familyID, today).
+		Order("due_date ASC, created_at ASC").Find(&tasks).Error
+	return tasks, err
+}
+
+// CountAwaitingApproval: jumlah tugas anak yang menunggu dicek orang tua.
+func (r *TaskRepository) CountAwaitingApproval(familyID uuid.UUID) (int64, error) {
+	var n int64
+	err := r.db.Model(&models.Task{}).Where("family_id = ? AND status = 'done' AND needs_approval = TRUE", familyID).Count(&n).Error
+	return n, err
 }

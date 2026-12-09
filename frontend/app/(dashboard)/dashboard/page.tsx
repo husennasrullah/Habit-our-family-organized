@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuthStore } from "@/stores/authStore";
+import { canCompleteTask } from "@/lib/tasks";
 import { useTasks, useCompleteTask } from "@/hooks/useTasks";
 import { calendarHref } from "@/lib/calendarSources";
 import { useEvents } from "@/hooks/useEvents";
@@ -509,12 +510,19 @@ export default function DashboardPage() {
                     return (
                       <li key={task.id}>
                         <button
-                          disabled={complete.isPending}
+                          disabled={
+                            complete.isPending ||
+                            !canCompleteTask(task, user?.role, user?.id)
+                          }
                           aria-label={`Selesaikan ${task.title}`}
                           onClick={() =>
                             complete.mutate(task.id, {
-                              onSuccess: () =>
-                                toast.success("Tugas selesai. Kerja bagus!"),
+                              onSuccess: (done) =>
+                                toast.success(
+                                  done?.needs_approval
+                                    ? "Mantap! Tinggal dicek orang tua ya."
+                                    : "Tugas selesai. Kerja bagus!",
+                                ),
                               onError: () =>
                                 toast.error(
                                   "Tugas belum berhasil diselesaikan. Coba lagi.",
@@ -540,9 +548,7 @@ export default function DashboardPage() {
                             {overdue
                               ? `Terlambat · ${dateLabel(task.due_date!)}`
                               : "Hari ini"}
-                            {task.status === "in_progress"
-                              ? " · Sedang dikerjakan"
-                              : ""}
+
                           </p>
                         </div>
                       </li>

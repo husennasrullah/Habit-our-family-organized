@@ -1,6 +1,9 @@
 package handlers
 
 import (
+	"errors"
+
+	"keluarga-app/backend/internal/models"
 	"keluarga-app/backend/internal/services"
 
 	"github.com/gofiber/fiber/v2"
@@ -104,32 +107,104 @@ func (h *TaskHandler) UpdateTask(c *fiber.Ctx) error {
 
 	task, err := h.taskService.Update(id, req, familyID)
 	if err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"message": err.Error()})
+		return taskError(c, err)
 	}
 
 	return c.JSON(fiber.Map{"data": task, "message": "task berhasil diperbarui"})
 }
 
+func taskActor(c *fiber.Ctx) services.TaskActor {
+	role, _ := c.Locals("role").(string)
+	return services.TaskActor{MemberID: getUserID(c), Role: role}
+}
+
+func taskError(c *fiber.Ctx, err error) error {
+	switch {
+	case errors.Is(err, services.ErrTaskForbidden):
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{"message": err.Error()})
+	case errors.Is(err, services.ErrTaskNotFound):
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"message": err.Error()})
+	}
+	return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"message": err.Error()})
+}
+
+func (h *TaskHandler) taskAction(c *fiber.Ctx, message string, fn func(id, familyID uuid.UUID) (*models.Task, error)) error {
+	id, err := uuid.Parse(c.Params("id"))
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"message": "ID tidak valid"})
+	}
+	task, err := fn(id, getFamilyID(c))
+	if err != nil {
+		return taskError(c, err)
+	}
+	return c.JSON(fiber.Map{"data": task, "message": message})
+}
+
 // CompleteTask godoc
-// @Summary Tandai task selesai
+// @Summary Tandai task selesai (anak: hanya tugasnya sendiri; bisa menunggu persetujuan)
 // @Tags tasks
 // @Security BearerAuth
 // @Param id path string true "Task ID"
 // @Success 200 {object} map[string]interface{}
 // @Router /tasks/{id}/complete [patch]
 func (h *TaskHandler) CompleteTask(c *fiber.Ctx) error {
-	id, err := uuid.Parse(c.Params("id"))
-	if err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"message": "ID tidak valid"})
-	}
+	actor := taskActor(c)
+	return h.taskAction(c, "task selesai", func(id, familyID uuid.UUID) (*models.Task, error) {
+		return h.taskService.Complete(id, familyID, actor)
+	})
+}
 
-	familyID := getFamilyID(c)
-	task, err := h.taskService.Complete(id, familyID)
-	if err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"message": err.Error()})
-	}
+// ReopenTask godoc
+// @Summary Buka kembali task selesai / tolak hasil anak
+// @Tags tasks
+// @Security BearerAuth
+// @Param id path string true "Task ID"
+// @Router /tasks/{id}/reopen [patch]
+func (h *TaskHandler) ReopenTask(c *fiber.Ctx) error {
+	actor := taskActor(c)
+	return h.taskAction(c, "task dibuka kembali", func(id, familyID uuid.UUID) (*models.Task, error) {
+		return h.taskService.Reopen(id, familyID, actor)
+	})
+}
 
-	return c.JSON(fiber.Map{"data": task, "message": "task selesai"})
+// ApproveTask godoc
+// @Summary Setujui task yang diselesaikan anak (dewasa)
+// @Tags tasks
+// @Security BearerAuth
+// @Param id path string true "Task ID"
+// @Router /tasks/{id}/approve [patch]
+func (h *TaskHandler) ApproveTask(c *fiber.Ctx) error {
+	return h.taskAction(c, "task disetujui", h.taskService.Approve)
+}
+
+// GetSettings godoc
+// @Summary Pengaturan tugas keluarga
+// @Tags tasks
+// @Security BearerAuth
+// @Router /tasks/settings [get]
+func (h *TaskHandler) GetSettings(c *fiber.Ctx) error {
+	settings, err := h.taskService.Settings(getFamilyID(c))
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"message": "gagal mengambil pengaturan tugas"})
+	}
+	return c.JSON(fiber.Map{"data": settings})
+}
+
+// UpdateSettings godoc
+// @Summary Ubah pengaturan tugas keluarga (admin)
+// @Tags tasks
+// @Security BearerAuth
+// @Router /tasks/settings [put]
+func (h *TaskHandler) UpdateSettings(c *fiber.Ctx) error {
+	var req services.TaskSettings
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"message": "request tidak valid"})
+	}
+	settings, err := h.taskService.UpdateSettings(getFamilyID(c), req)
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"message": "gagal menyimpan pengaturan tugas"})
+	}
+	return c.JSON(fiber.Map{"data": settings})
 }
 
 // DeleteTask godoc
@@ -147,7 +222,7 @@ func (h *TaskHandler) DeleteTask(c *fiber.Ctx) error {
 
 	familyID := getFamilyID(c)
 	if err := h.taskService.Delete(id, familyID); err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"message": err.Error()})
+		return taskError(c, err)
 	}
 
 	return c.JSON(fiber.Map{"message": "task berhasil dihapus"})

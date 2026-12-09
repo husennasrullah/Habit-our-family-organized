@@ -77,7 +77,7 @@ func financeDB(t *testing.T) *gorm.DB {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { sql, _ := db.DB(); sql.Close() })
-	if err := db.AutoMigrate(&models.FinancialGoal{}, &models.FinancialGoalEntry{}, &models.Expense{}, &models.Budget{}, &models.ShoppingItem{}); err != nil {
+	if err := db.AutoMigrate(&models.FinancialGoal{}, &models.FinancialGoalEntry{}, &models.Expense{}, &models.Budget{}, &models.ShoppingItem{}, &models.Bill{}, &models.BillPayment{}); err != nil {
 		t.Fatal(err)
 	}
 	if err := db.Exec("CREATE TABLE family_members (id uuid PRIMARY KEY, family_id uuid, name text)").Error; err != nil {

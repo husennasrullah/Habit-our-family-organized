@@ -28,4 +28,8 @@ type Task struct {
 	DueDate        *string    `gorm:"type:date"                   json:"due_date"`
 	IsRecurring    bool       `gorm:"default:false"               json:"is_recurring"`
 	RecurrenceRule string     `gorm:"default:''"                  json:"recurrence_rule"`
+	// NeedsApproval: diselesaikan anak dan menunggu dicek orang tua; poinnya belum dihitung.
+	NeedsApproval bool `gorm:"not null;default:false" json:"needs_approval"`
+	// NextTaskID: kejadian berikutnya yang sudah dibuat dari tugas berulang ini.
+	NextTaskID *uuid.UUID `gorm:"type:uuid" json:"-"`
 }

@@ -116,7 +116,7 @@ const QUICK_ACTIONS: (QuickAction & { allowed: (role?: string) => boolean })[] =
     href: "/tasks?new=task",
     icon: ListPlus,
     tone: "bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-200",
-    allowed: (role) => role !== "view_only",
+    allowed: isAdult,
   },
   {
     id: "event",

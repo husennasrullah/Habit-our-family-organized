@@ -190,6 +190,8 @@ export interface Task {
   due_date: string | null;
   is_recurring: boolean;
   recurrence_rule: string | null;
+  /** Diselesaikan anak, menunggu dicek orang tua (poin belum dihitung). */
+  needs_approval?: boolean;
   created_at: string;
   updated_at: string;
 }

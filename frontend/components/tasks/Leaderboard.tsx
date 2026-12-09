@@ -109,7 +109,7 @@ export function Leaderboard({
         </ol>
       )}
       <p className="border-t border-border/60 px-4 py-3 text-[10px] leading-relaxed text-muted-foreground">
-        Untuk semua anggota keluarga, terlepas dari filter papan tugas.
+        Poin dihitung dari tugas yang selesai pekan ini. Tugas anak masuk setelah dicek orang tua.
       </p>
     </aside>
   );
