@@ -10,6 +10,8 @@ import { useState, useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/stores/authStore";
 import { refreshSession, isInvalidSession } from "@/lib/authSession";
+import { syncQueryKeys } from "@/lib/realtime";
+import { useWebSocket } from "@/hooks/useWebSocket";
 
 function AuthSync() {
   const router = useRouter();
@@ -65,6 +67,22 @@ function CalendarSync() {
   return null;
 }
 
+/** Segarkan data saat anggota keluarga lain mengubahnya (pesan "sync" dari backend). */
+function RealtimeSync() {
+  const qc = useQueryClient();
+  const familyId = useAuthStore((s) => s.user?.family_id);
+  useWebSocket({
+    enabled: Boolean(familyId),
+    onMessage: (msg) => {
+      if (msg.type !== "sync") return;
+      const { resource } = (msg.payload ?? {}) as { resource?: unknown };
+      for (const key of syncQueryKeys(resource))
+        void qc.invalidateQueries({ queryKey: [key] });
+    },
+  });
+  return null;
+}
+
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
     () =>
@@ -82,6 +100,7 @@ export function Providers({ children }: { children: ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <AuthSync />
       <CalendarSync />
+      <RealtimeSync />
       {children}
       {process.env.NODE_ENV === "development" &&
         process.env.NEXT_PUBLIC_QUERY_DEVTOOLS === "true" && (

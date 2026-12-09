@@ -2,6 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { useCanManageFinance } from "@/hooks/useFinanceAccess";
 import type {
   ApiResponse,
   Expense,
@@ -23,7 +24,9 @@ export const budgetKeys = {
 // ─── Expense hooks ────────────────────────────────────────────────────────────
 
 export function useExpenses(month: number, year: number, category = "") {
+  const enabled = useCanManageFinance();
   return useQuery({
+    enabled,
     queryKey: budgetKeys.expenses(month, year, category),
     queryFn: async () => {
       const qs = new URLSearchParams({
@@ -39,7 +42,9 @@ export function useExpenses(month: number, year: number, category = "") {
 }
 
 export function useBudgetSummary(month: number, year: number) {
+  const enabled = useCanManageFinance();
   return useQuery({
+    enabled,
     queryKey: budgetKeys.summary(month, year),
     queryFn: async () => {
       const { data } = await api.get<ApiResponse<BudgetSummary>>(
@@ -107,7 +112,9 @@ export function useDeleteExpense() {
 // ─── Budget hooks ─────────────────────────────────────────────────────────────
 
 export function useBudgets(month: number, year: number) {
+  const enabled = useCanManageFinance();
   return useQuery({
+    enabled,
     queryKey: budgetKeys.budgets(month, year),
     queryFn: async () => {
       const { data } = await api.get<ApiResponse<Budget[]>>(
@@ -148,7 +155,9 @@ export function useDeleteBudget() {
 // ─── Shopping hooks ───────────────────────────────────────────────────────────
 
 export function useShoppingItems() {
+  const enabled = useCanManageFinance();
   return useQuery({
+    enabled,
     queryKey: budgetKeys.shoppingItems,
     queryFn: async () => {
       const { data } =

@@ -2,6 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { useCanManageFinance } from "@/hooks/useFinanceAccess";
 import type { ApiResponse, FinancialGoal, FinancialGoalEntry } from "@/types";
 
 export const goalKeys = {
@@ -27,7 +28,9 @@ export interface UpdateGoalPayload {
 }
 
 export function useFinancialGoals() {
+  const enabled = useCanManageFinance();
   return useQuery({
+    enabled,
     queryKey: goalKeys.list(),
     queryFn: async () => {
       const { data } =
@@ -102,9 +105,10 @@ export function useDeleteGoal() {
 }
 
 export function useGoalEntries(id?: string) {
+  const allowed = useCanManageFinance();
   return useQuery({
     queryKey: [...goalKeys.all, "entries", id],
-    enabled: !!id,
+    enabled: allowed && !!id,
     queryFn: async () =>
       (
         await api.get<ApiResponse<FinancialGoalEntry[]>>(

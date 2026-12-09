@@ -13,7 +13,6 @@ import {
 import { PageHeader } from "@/components/shared/PageHeader";
 import { QueryError } from "@/components/shared/QueryError";
 import { useState, useCallback, useEffect, useRef } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { CalendarHeader } from "@/components/calendar/CalendarHeader";
 import { MonthView } from "@/components/calendar/MonthView";
@@ -29,9 +28,7 @@ import {
   useCreateEvent,
   useUpdateEvent,
   useDeleteEvent,
-  eventKeys,
 } from "@/hooks/useEvents";
-import { useWebSocket } from "@/hooks/useWebSocket";
 import {
   getApiDateRange,
   calendarNow,
@@ -54,7 +51,6 @@ export default function CalendarPage() {
   );
   const [initialDate, setInitialDate] = useState<Date | undefined>();
 
-  const queryClient = useQueryClient();
 
   // ─── Date range for API ─────────────────────────────────────────────────────
   const { from, to } = getApiDateRange(currentDate, view);
@@ -95,17 +91,6 @@ export default function CalendarPage() {
   const createEvent = useCreateEvent();
   const updateEvent = useUpdateEvent();
   const deleteEvent = useDeleteEvent();
-
-  // ─── WebSocket real-time sync ───────────────────────────────────────────────
-  useWebSocket({
-    onMessage: (msg) => {
-      if (
-        ["event_created", "event_updated", "event_deleted"].includes(msg.type)
-      ) {
-        queryClient.invalidateQueries({ queryKey: eventKeys.all });
-      }
-    },
-  });
 
   // ─── Handlers ───────────────────────────────────────────────────────────────
 

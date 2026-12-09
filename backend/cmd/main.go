@@ -135,7 +135,7 @@ func main() {
 	authProtected.Put("/password", authHandler.ChangePassword)
 
 	// Family routes
-	family := api.Group("/family", authMw)
+	family := api.Group("/family", authMw, wsHub.Notify("family"))
 	family.Post("", familyHandler.CreateFamily)
 	family.Get("", familyHandler.GetFamily)
 	family.Put("", middleware.RequireRole("admin"), familyHandler.UpdateFamily)
@@ -148,14 +148,14 @@ func main() {
 	family.Delete("/members/:id", middleware.RequireRole("admin"), familyHandler.DeleteMember)
 
 	// Calendar / Events routes
-	events := api.Group("/events", authMw)
+	events := api.Group("/events", authMw, wsHub.Notify("events"))
 	events.Get("", eventHandler.GetEvents)
 	events.Post("", eventHandler.CreateEvent)
 	events.Put("/:id", eventHandler.UpdateEvent)
 	events.Delete("/:id", eventHandler.DeleteEvent)
 
 	// Tasks / Chore routes
-	tasks := api.Group("/tasks", authMw)
+	tasks := api.Group("/tasks", authMw, wsHub.Notify("tasks"))
 	tasks.Get("", taskHandler.GetTasks)
 	tasks.Get("/leaderboard", taskHandler.GetLeaderboard)
 	tasks.Post("", taskHandler.CreateTask)
@@ -164,19 +164,20 @@ func main() {
 	tasks.Delete("/:id", taskHandler.DeleteTask)
 
 	// Budget / Expense routes
-	expenses := api.Group("/expenses", authMw)
+	// Keuangan hanya untuk admin dan anggota dewasa (bukan child/view_only).
+	expenses := api.Group("/expenses", authMw, middleware.RequireRole("admin", "member"), wsHub.Notify("expenses"))
 	expenses.Get("", budgetHandler.GetExpenses)
 	expenses.Get("/summary", budgetHandler.GetSummary)
 	expenses.Post("", budgetHandler.CreateExpense)
 	expenses.Put("/:id", budgetHandler.UpdateExpense)
 	expenses.Delete("/:id", budgetHandler.DeleteExpense)
 
-	budgets := api.Group("/budgets", authMw)
+	budgets := api.Group("/budgets", authMw, middleware.RequireRole("admin", "member"), wsHub.Notify("budgets"))
 	budgets.Get("", budgetHandler.GetBudgets)
 	budgets.Post("", budgetHandler.UpsertBudget)
 	budgets.Delete("/:id", budgetHandler.DeleteBudget)
 
-	shopping := api.Group("/shopping-items", authMw)
+	shopping := api.Group("/shopping-items", authMw, middleware.RequireRole("admin", "member"), wsHub.Notify("shopping-items"))
 	shopping.Get("", budgetHandler.GetShoppingItems)
 	shopping.Post("", budgetHandler.CreateShoppingItem)
 	shopping.Post("/checkout", budgetHandler.CheckoutShopping)
@@ -185,7 +186,7 @@ func main() {
 	shopping.Delete("/:id", budgetHandler.DeleteShoppingItem)
 
 	// Memory / Journal routes
-	memories := api.Group("/memories", authMw)
+	memories := api.Group("/memories", authMw, wsHub.Notify("memories"))
 	memories.Get("", memoryHandler.GetMemories)
 	memories.Post("", middleware.RequireRole("admin", "member"), memoryHandler.CreateMemory)
 	memories.Get("/:id", memoryHandler.GetMemory)
@@ -196,7 +197,7 @@ func main() {
 	memories.Get("/:id/photos/:photo_id/serve", memoryHandler.ServePhoto)
 
 	// Kids Tracker routes
-	kids := api.Group("/kids", authMw, middleware.RequireRole("admin", "member"), func(c *fiber.Ctx) error {
+	kids := api.Group("/kids", authMw, middleware.RequireRole("admin", "member"), wsHub.Notify("kids"), func(c *fiber.Ctx) error {
 		if c.Locals("family_id") == uuid.Nil {
 			return c.Status(400).JSON(fiber.Map{"message": "belum bergabung ke keluarga"})
 		}
@@ -232,7 +233,7 @@ func main() {
 	kids.Patch("/:id/milestones/:milestone_id/achievement", kidsHandler.SetMilestoneAchievement)
 
 	// Documents routes
-	docs := api.Group("/documents", authMw, middleware.RequireRole("admin", "member"))
+	docs := api.Group("/documents", authMw, middleware.RequireRole("admin", "member"), wsHub.Notify("documents"))
 	docs.Get("",        docHandler.GetDocuments)
 	docs.Post("",       docHandler.UploadDocument)
 	docs.Get("/capabilities", docHandler.Capabilities)
@@ -241,7 +242,7 @@ func main() {
 	docs.Delete("/:id", docHandler.DeleteDocument)
 
 	// Financial Goals routes
-	goals := api.Group("/financial-goals", authMw)
+	goals := api.Group("/financial-goals", authMw, middleware.RequireRole("admin", "member"), wsHub.Notify("financial-goals"))
 	goals.Get("",            goalHandler.GetGoals)
 	goals.Get("/:id/entries", goalHandler.GetEntries)
 	goals.Post("",           goalHandler.CreateGoal)
@@ -250,14 +251,14 @@ func main() {
 	goals.Delete("/:id",    goalHandler.DeleteGoal)
 
 	// Meal Plan routes
-	meals := api.Group("/meal-plans", authMw)
+	meals := api.Group("/meal-plans", authMw, wsHub.Notify("meal-plans"))
 	meals.Get("",        mealPlanHandler.GetMealPlans)
 	meals.Post("",       mealPlanHandler.CreateMealPlan)
 	meals.Put("/:id",    mealPlanHandler.UpdateMealPlan)
 	meals.Delete("/:id", mealPlanHandler.DeleteMealPlan)
 
 	// Trips & Vacation Planner routes
-	trips := api.Group("/trips", authMw)
+	trips := api.Group("/trips", authMw, wsHub.Notify("trips"))
 	trips.Get("",                                  tripHandler.GetTrips)
 	trips.Post("",                                 tripHandler.CreateTrip)
 	trips.Get("/:id",                              tripHandler.GetTripByID)
@@ -289,10 +290,14 @@ func main() {
 	push.Delete("/subscribe", authMw, pushHandler.Unsubscribe)
 
 	// WebSocket route
+	// Browser tidak bisa mengirim header Authorization saat membuka WebSocket:
+	// klien menukar access token dengan tiket sekali pakai, lalu membuka /ws?ticket=...
+	wsTickets := middleware.RedisWSTicketStore{RDB: database.RDB}
+	api.Post("/ws/ticket", authMw, middleware.IssueWSTicket(wsTickets))
+	wsAuth := middleware.WSTicketAuth(wsTickets, authService.ValidateSession)
 	app.Use("/ws", func(c *fiber.Ctx) error {
 		if fiberws.IsWebSocketUpgrade(c) {
-			// Inject auth claims ke locals sebelum upgrade
-			return authMw(c)
+			return wsAuth(c)
 		}
 		return fiber.ErrUpgradeRequired
 	})

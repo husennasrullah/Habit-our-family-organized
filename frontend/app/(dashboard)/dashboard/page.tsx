@@ -44,6 +44,8 @@ import {
   groupTasks,
   localDateKey,
 } from "@/lib/dashboard";
+import { canManageFinance } from "@/lib/finance";
+import { canSeeNavigation } from "@/lib/navigation";
 import type { KidProfile } from "@/types";
 
 const rupiah = (value: number) =>
@@ -220,9 +222,10 @@ export default function DashboardPage() {
     month,
     year,
   );
+  const showFinance = canManageFinance(user?.role);
   const financeError = summary.isError || budgets.isError;
   const financeLoading = summary.isPending || budgets.isPending;
-  const snapshot = [
+  const snapshotItems = [
     {
       title: "Tugas",
       href: "/tasks",
@@ -321,10 +324,15 @@ export default function DashboardPage() {
           <CheckSquare2 size={16} />
           Kelola tugas
         </Link>
-        <Link href="/budget" className="dashboard-quick dashboard-quick-peach">
-          <Wallet size={16} />
-          Catat pengeluaran
-        </Link>
+        {showFinance && (
+          <Link
+            href="/budget"
+            className="dashboard-quick dashboard-quick-peach"
+          >
+            <Wallet size={16} />
+            Catat pengeluaran
+          </Link>
+        )}
         <Link href="/meals" className="dashboard-quick dashboard-quick-violet">
           <UtensilsCrossed size={16} />
           Jadwal makan
@@ -504,7 +512,9 @@ export default function DashboardPage() {
           Sekilas keluarga
         </h2>
         <div className="dashboard-snapshot-grid">
-          {snapshot.map(({ title, href, icon: Icon, color, value, note }) => (
+          {snapshotItems
+            .filter(({ href }) => canSeeNavigation(href, user?.role))
+            .map(({ title, href, icon: Icon, color, value, note }) => (
             <Link key={href} href={href} className={`snapshot-tile ${color}`}>
               <span className="snapshot-icon">
                 <Icon size={21} strokeWidth={1.7} />
@@ -526,125 +536,127 @@ export default function DashboardPage() {
         />
       </section>
 
-      <Section
-        title={`Keuangan · ${new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", month: "long", year: "numeric" }).format(now)}`}
-        href="/budget"
-        icon={
-          <Wallet
-            size={19}
-            className="text-primary-600 dark:text-primary-200"
-          />
-        }
-      >
-        {financeLoading ? (
-          <LoadingBlock />
-        ) : financeError ? (
-          <ErrorBlock
-            retry={() => {
-              void summary.refetch();
-              void budgets.refetch();
-            }}
-          />
-        ) : (
-          <div className="grid gap-6 lg:grid-cols-[1fr_1fr] lg:gap-10">
-            <div>
-              <p className="text-sm text-muted-foreground">
-                Pengeluaran bulan ini
-              </p>
-              <p className="mt-2 break-words text-2xl font-semibold tracking-tight sm:text-3xl">
-                {rupiah(finance.spent)}
-              </p>
-              {finance.hasBudget ? (
-                <>
-                  <div className="mb-2 mt-5 flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
-                    <span>Dari anggaran {rupiah(finance.total)}</span>
-                    <span>{finance.percentage}% terpakai</span>
-                  </div>
-                  <div
-                    role="progressbar"
-                    aria-label="Anggaran terpakai"
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={finance.barPercentage}
-                    aria-valuetext={`${finance.percentage}% terpakai`}
-                    className="h-2 overflow-hidden rounded-full bg-muted"
-                  >
+      {showFinance && (
+        <Section
+          title={`Keuangan · ${new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", month: "long", year: "numeric" }).format(now)}`}
+          href="/budget"
+          icon={
+            <Wallet
+              size={19}
+              className="text-primary-600 dark:text-primary-200"
+            />
+          }
+        >
+          {financeLoading ? (
+            <LoadingBlock />
+          ) : financeError ? (
+            <ErrorBlock
+              retry={() => {
+                void summary.refetch();
+                void budgets.refetch();
+              }}
+            />
+          ) : (
+            <div className="grid gap-6 lg:grid-cols-[1fr_1fr] lg:gap-10">
+              <div>
+                <p className="text-sm text-muted-foreground">
+                  Pengeluaran bulan ini
+                </p>
+                <p className="mt-2 break-words text-2xl font-semibold tracking-tight sm:text-3xl">
+                  {rupiah(finance.spent)}
+                </p>
+                {finance.hasBudget ? (
+                  <>
+                    <div className="mb-2 mt-5 flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
+                      <span>Dari anggaran {rupiah(finance.total)}</span>
+                      <span>{finance.percentage}% terpakai</span>
+                    </div>
                     <div
-                      className={`h-full rounded-full ${finance.remaining! < 0 ? "bg-red-600" : "bg-primary-600"}`}
-                      style={{ width: `${finance.barPercentage}%` }}
-                    />
-                  </div>
-                  <p
-                    className={`mt-3 text-sm ${finance.remaining! < 0 ? "text-red-700 dark:text-red-200" : "text-muted-foreground"}`}
-                  >
-                    {finance.remaining! < 0
-                      ? "Melebihi anggaran"
-                      : "Sisa anggaran"}{" "}
-                    <span className="font-medium">
-                      {rupiah(Math.abs(finance.remaining!))}
-                    </span>
-                  </p>
-                </>
-              ) : (
-                <div className="mt-4 rounded-xl bg-muted p-4">
-                  <p className="text-sm font-medium">Anggaran belum diatur</p>
-                  <Link
-                    href="/budget"
-                    className="mt-1 inline-flex min-h-11 items-center gap-1 text-xs text-primary-700 dark:text-primary-200"
-                  >
-                    Atur anggaran keluarga
-                    <ArrowUpRight size={14} />
-                  </Link>
-                </div>
-              )}
-            </div>
-            <div>
-              {summary.data?.by_category?.length ? (
-                <>
-                  <p className="mb-4 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                    Pengeluaran per kategori
-                  </p>
-                  <div className="space-y-4">
-                    {[...summary.data.by_category]
-                      .sort((a, b) => b.total - a.total)
-                      .slice(0, 4)
-                      .map((category) => (
-                        <div key={category.category}>
-                          <div className="mb-2 flex flex-wrap justify-between gap-2 text-sm">
-                            <span className="capitalize text-muted-foreground">
-                              {category.category}
-                            </span>
-                            <span className="font-medium">
-                              {rupiah(category.total)}
-                            </span>
-                          </div>
-                          <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                            <div
-                              className="h-full rounded-full bg-primary-300"
-                              style={{
-                                width: `${finance.spent > 0 ? Math.max(0, Math.min(100, (category.total / finance.spent) * 100)) : 0}%`,
-                              }}
-                            />
-                          </div>
-                        </div>
-                      ))}
-                  </div>
-                </>
-              ) : (
-                <ContentState
-                  title="Belum ada pengeluaran"
-                  description="Catat transaksi untuk melihat ringkasan bulan ini."
-                  action={
-                    <Link href="/budget" className={`${actionClass} bg-muted`}>
-                      Catat pengeluaran
+                      role="progressbar"
+                      aria-label="Anggaran terpakai"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={finance.barPercentage}
+                      aria-valuetext={`${finance.percentage}% terpakai`}
+                      className="h-2 overflow-hidden rounded-full bg-muted"
+                    >
+                      <div
+                        className={`h-full rounded-full ${finance.remaining! < 0 ? "bg-red-600" : "bg-primary-600"}`}
+                        style={{ width: `${finance.barPercentage}%` }}
+                      />
+                    </div>
+                    <p
+                      className={`mt-3 text-sm ${finance.remaining! < 0 ? "text-red-700 dark:text-red-200" : "text-muted-foreground"}`}
+                    >
+                      {finance.remaining! < 0
+                        ? "Melebihi anggaran"
+                        : "Sisa anggaran"}{" "}
+                      <span className="font-medium">
+                        {rupiah(Math.abs(finance.remaining!))}
+                      </span>
+                    </p>
+                  </>
+                ) : (
+                  <div className="mt-4 rounded-xl bg-muted p-4">
+                    <p className="text-sm font-medium">Anggaran belum diatur</p>
+                    <Link
+                      href="/budget"
+                      className="mt-1 inline-flex min-h-11 items-center gap-1 text-xs text-primary-700 dark:text-primary-200"
+                    >
+                      Atur anggaran keluarga
+                      <ArrowUpRight size={14} />
                     </Link>
-                  }
-                />
-              )}
+                  </div>
+                )}
+              </div>
+              <div>
+                {summary.data?.by_category?.length ? (
+                  <>
+                    <p className="mb-4 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                      Pengeluaran per kategori
+                    </p>
+                    <div className="space-y-4">
+                      {[...summary.data.by_category]
+                        .sort((a, b) => b.total - a.total)
+                        .slice(0, 4)
+                        .map((category) => (
+                          <div key={category.category}>
+                            <div className="mb-2 flex flex-wrap justify-between gap-2 text-sm">
+                              <span className="capitalize text-muted-foreground">
+                                {category.category}
+                              </span>
+                              <span className="font-medium">
+                                {rupiah(category.total)}
+                              </span>
+                            </div>
+                            <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                              <div
+                                className="h-full rounded-full bg-primary-300"
+                                style={{
+                                  width: `${finance.spent > 0 ? Math.max(0, Math.min(100, (category.total / finance.spent) * 100)) : 0}%`,
+                                }}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                  </>
+                ) : (
+                  <ContentState
+                    title="Belum ada pengeluaran"
+                    description="Catat transaksi untuk melihat ringkasan bulan ini."
+                    action={
+                      <Link href="/budget" className={`${actionClass} bg-muted`}>
+                        Catat pengeluaran
+                      </Link>
+                    }
+                  />
+                )}
+              </div>
             </div>
-          </div>
-        )}
-      </Section>
+          )}
+        </Section>
+      )}
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
         {canManageKids(user?.role) && (

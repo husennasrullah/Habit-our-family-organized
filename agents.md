@@ -12,7 +12,21 @@ Dokumen ini adalah panduan kerja untuk agent/AI yang mengimplementasikan project
 
 ## 🚦 STATUS TERKINI & NEXT STEPS
 > Selalu update section ini setiap akhir sesi kerja.
-> **Last updated:** 2026-12-07 (Bottom nav floating + modal typography)
+> **Last updated:** 2026-12-09 (Perbaikan realtime + akses keuangan anak)
+
+### Perbaikan realtime dan akses keuangan anak — 2026-12-09
+- **Akses Keuangan:** `/expenses`, `/budgets`, `/shopping-items`, `/financial-goals` kini `RequireRole("admin","member")` (child/view_only → 403), selaras klaim landing. Frontend: `canManageFinance` (`lib/finance.ts`), `hooks/useFinanceAccess.ts`, query keuangan `enabled` per peran, `canSeeNavigation` di `lib/navigation.ts` dipakai Sidebar/BottomNav, halaman Keuangan menampilkan status akses terbatas, dashboard menyembunyikan kartu/aksi/section keuangan (query nonaktif = isPending di React Query v5).
+- **Realtime:** WebSocket memakai tiket sekali pakai: `POST /api/v1/ws/ticket` (auth) → Redis `ws_ticket:*` TTL 30 dtk → `/ws?ticket=` divalidasi ulang ke sesi (`internal/middleware/ws_ticket.go`). Take memakai MULTI GET+DEL karena Redis lokal 6.0 tidak punya GETDEL. `hub.Notify(resource)` di setiap route group mengirim `{type:"sync", payload:{resource}}` setelah request tulis 2xx; hub kini ping 30 dtk. Frontend: `lib/realtime.ts` (URL WS diturunkan dari `NEXT_PUBLIC_API_URL` → `wss://host/ws`, peta resource→query key, backoff 1–30 dtk), `hooks/useWebSocket.ts` ditulis ulang, `RealtimeSync` global di `app/providers.tsx`; hook lama di halaman kalender dihapus. `NEXT_PUBLIC_WS_URL` tetap opsional (sebelumnya tidak pernah diset sehingga production jatuh ke localhost).
+- Tes: `internal/middleware/ws_ticket_test.go`, `internal/websocket/hub_test.go`, `tests/realtime.test.cjs`, tambahan `tests/finance.test.cjs`. go test, tsc, lint, npm test (34) lulus. E2E lokal pada DB sementara `habit_e2e_tmp` (sudah di-drop) + Redis DB 7: 18/18 lulus (child 403 di keuangan, tugas tetap 200, token-di-URL ditolak, tiket sekali pakai, anak menerima sync events/tasks). Belum diuji di production/nginx nyata maupun browser.
+- Catatan: join keluarga belum memicu sync (family_id locals masih kosong saat request). Trip/meal tidak dibatasi untuk child (tidak ada janji di landing). Belum commit/push.
+
+### Audit fitur — 2026-12-09
+- go vet/test, tsc, npm test (30) dan lint lulus. Temuan: (1) WebSocket kalender mati — frontend kirim `?token=` tapi middleware hanya baca header Authorization → 401 dan reconnect tiap 3 dtk; `BroadcastToFamily` juga tidak pernah dipanggil. (2) Role child bisa akses penuh keuangan/target/liburan/makan via API (hanya kids/documents/memories/push yang dibatasi). (3) Tugas: siapa pun bisa membuat poin bebas lalu menyelesaikan sendiri → leaderboard mudah dicurangi. (4) Tidak ada rate limit login/register/join. (5) Input modal <16px → auto-zoom iOS.
+- Tidak ada kode diubah; hanya agents.md. Next: tunggu pilihan perbaikan dari pengguna. Tidak commit/push.
+
+### Pembacaan proyek — 2026-12-09
+- Membaca agents.md, AGENT.md, README, struktur backend (route `cmd/main.go`, internal/*, migrasi 001–015), frontend (app/hooks/lib/stores) dan landing. Working tree bersih (HEAD 39abf77).
+- Tidak mengubah kode, konfigurasi, dependency atau data; hanya agents.md. Tidak menjalankan build/tes. Next steps mengikuti arahan pengguna; catatan iOS auto-zoom pada modal (<16px) dan pekerjaan terbuka domain landing/CI/production tetap berlaku. Tidak commit/push.
 
 ### Tipografi modal dipadatkan — 2026-12-07
 - Atas permintaan pengguna, menambahkan blok CSS di akhir `frontend/app/globals.css` yang mengecilkan judul (14px), label (10.5px), serta input/select/textarea (14px; 12px untuk desktop pointer halus) pada semua dialog `ModalFrame` (`.habit-dialog`).

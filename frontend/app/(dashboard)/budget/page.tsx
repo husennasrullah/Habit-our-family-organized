@@ -11,6 +11,7 @@ import { useCalendarContext } from "@/hooks/useCalendarContext";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { QueryError } from "@/components/shared/QueryError";
 import { ContentState } from "@/components/shared/ContentState";
+import { useCanManageFinance } from "@/hooks/useFinanceAccess";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -66,6 +67,24 @@ function reportError(error: unknown, fallback: string) {
 }
 
 export default function BudgetPage() {
+  const allowed = useCanManageFinance();
+  if (!allowed)
+    return (
+      <div className="space-y-4">
+        <PageHeader
+          title="Keuangan"
+          description="Pengeluaran, anggaran, dan tabungan keluarga."
+        />
+        <ContentState
+          title="Akses terbatas"
+          description="Menu Keuangan hanya tersedia untuk anggota dewasa keluarga."
+        />
+      </div>
+    );
+  return <BudgetContent />;
+}
+
+function BudgetContent() {
   const context = useCalendarContext();
   const [tab, setTab] = useState<Tab>("expenses");
   const [date, setDate] = useState(calendarNow);

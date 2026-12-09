@@ -65,3 +65,12 @@ test("local date in Jakarta stays today when the UTC date is still yesterday", (
     else process.env.TZ = old;
   }
 });
+
+test("finance is limited to adult roles, matching the backend", () => {
+  const { canManageFinance } = mod.exports;
+  assert.equal(canManageFinance("admin"), true);
+  assert.equal(canManageFinance("member"), true);
+  assert.equal(canManageFinance("child"), false);
+  assert.equal(canManageFinance("view_only"), false);
+  assert.equal(canManageFinance(undefined), false);
+});

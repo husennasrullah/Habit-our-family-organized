@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"log"
 	"sync"
+	"time"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/websocket/v2"
@@ -95,11 +96,25 @@ func Handler(hub *Hub) fiber.Handler {
 		hub.Register(client)
 		defer hub.Unregister(client)
 
-		// Write goroutine
+		// Write goroutine — juga mengirim ping agar proxy tidak memutus koneksi yang sepi.
 		go func() {
-			for msg := range client.send {
-				if err := conn.WriteMessage(websocket.TextMessage, msg); err != nil {
-					return
+			ping := time.NewTicker(pingInterval)
+			defer ping.Stop()
+			for {
+				select {
+				case msg, ok := <-client.send:
+					if !ok {
+						return
+					}
+					if err := conn.WriteMessage(websocket.TextMessage, msg); err != nil {
+						_ = conn.Close()
+						return
+					}
+				case <-ping.C:
+					if err := conn.WriteControl(websocket.PingMessage, nil, time.Now().Add(10*time.Second)); err != nil {
+						_ = conn.Close()
+						return
+					}
 				}
 			}
 		}()
@@ -111,4 +126,32 @@ func Handler(hub *Hub) fiber.Handler {
 			}
 		}
 	})
+}
+
+const pingInterval = 30 * time.Second
+
+// SyncMessageType dikirim setelah data keluarga berubah. Payload hanya berisi
+// nama resource, bukan datanya, sehingga klien mengambil ulang lewat API biasa
+// dengan pemeriksaan peran yang sama.
+const SyncMessageType = "sync"
+
+// Notify — middleware route group: setelah request tulis (POST/PUT/PATCH/DELETE)
+// berhasil, beri tahu anggota keluarga lain bahwa resource ini berubah.
+func (h *Hub) Notify(resource string) fiber.Handler {
+	return func(c *fiber.Ctx) error {
+		if err := c.Next(); err != nil {
+			return err
+		}
+		switch c.Method() {
+		case fiber.MethodGet, fiber.MethodHead, fiber.MethodOptions:
+			return nil
+		}
+		if status := c.Response().StatusCode(); status < 200 || status >= 300 {
+			return nil
+		}
+		if familyID, _ := c.Locals("family_id").(uuid.UUID); familyID != uuid.Nil {
+			h.BroadcastToFamily(familyID, SyncMessageType, fiber.Map{"resource": resource})
+		}
+		return nil
+	}
 }

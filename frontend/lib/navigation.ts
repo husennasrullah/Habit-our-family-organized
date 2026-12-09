@@ -1,3 +1,5 @@
+import { canManageFinance } from "@/lib/finance";
+import { canManageKids } from "@/lib/kids";
 import { House, CalendarDays, ListChecks, Wallet, UtensilsCrossed, Plane, Images, Baby, FolderOpen, Settings } from "lucide-react";
 
 export const navigation = [
@@ -15,4 +17,15 @@ export const navigation = [
 
 export function isNavigationActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(href + "/");
+}
+
+const adultOnly: Record<string, (role?: string) => boolean> = {
+  "/budget": canManageFinance,
+  "/kids": canManageKids,
+  "/documents": canManageKids,
+};
+
+/** Menu yang datanya dibatasi backend disembunyikan untuk peran anak/hanya-lihat. */
+export function canSeeNavigation(href: string, role?: string) {
+  return adultOnly[href]?.(role) ?? true;
 }

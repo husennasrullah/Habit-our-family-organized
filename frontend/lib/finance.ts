@@ -21,3 +21,7 @@ export function financeOverview(budgets: Budget[], actuals: CategorySummary[]) {
     unallocated,
   };
 }
+
+/** Keuangan hanya untuk admin dan anggota dewasa; selaras dengan RequireRole di backend. */
+export const canManageFinance = (role?: string) =>
+  role === "admin" || role === "member";

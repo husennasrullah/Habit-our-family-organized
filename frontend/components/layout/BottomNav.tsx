@@ -3,7 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { navigation, isNavigationActive } from "@/lib/navigation";
+import {
+  navigation,
+  isNavigationActive,
+  canSeeNavigation,
+} from "@/lib/navigation";
+import { useAuthStore } from "@/stores/authStore";
 
 const items = ["/dashboard", "/calendar", "/tasks", "/budget", "/meals"].map(
   (href) => navigation.find((item) => item.href === href)!,
@@ -11,13 +16,15 @@ const items = ["/dashboard", "/calendar", "/tasks", "/budget", "/meals"].map(
 
 export function BottomNav() {
   const pathname = usePathname();
+  const role = useAuthStore((s) => s.user?.role);
+  const visible = items.filter(({ href }) => canSeeNavigation(href, role));
   return (
     <nav
       aria-label="Navigasi cepat"
       className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom,0px)+0.5rem)] z-30 mx-auto w-[calc(100%-1.5rem)] max-w-md rounded-[22px] border border-white/10 bg-primary-950/95 p-1 text-white shadow-[0_14px_34px_rgba(0,0,0,0.32)] backdrop-blur-xl dark:border-primary-300/20 dark:bg-primary-900/85 dark:shadow-[0_14px_34px_rgba(0,0,0,0.55)] lg:hidden"
     >
       <ul className="flex">
-        {items.map(({ href, label, icon: Icon }) => {
+        {visible.map(({ href, label, icon: Icon }) => {
           const active = isNavigationActive(pathname, href);
           return (
             <li key={href} className="min-w-0 flex-1">

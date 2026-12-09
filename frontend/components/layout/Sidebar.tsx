@@ -15,8 +15,11 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { canManageKids } from "@/lib/kids";
-import { navigation, isNavigationActive } from "@/lib/navigation";
+import {
+  navigation,
+  isNavigationActive,
+  canSeeNavigation,
+} from "@/lib/navigation";
 import { useUIStore } from "@/stores/uiStore";
 import { useAuthStore } from "@/stores/authStore";
 
@@ -139,8 +142,7 @@ export function Sidebar() {
                   .filter(
                     (item) =>
                       item.group === group &&
-                      (!["/kids", "/documents"].includes(item.href) ||
-                        canManageKids(user?.role)),
+                      canSeeNavigation(item.href, user?.role),
                   )
                   .map(({ href, label, icon: Icon }) => {
                     const active = isNavigationActive(pathname, href);
