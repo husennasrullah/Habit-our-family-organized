@@ -18,6 +18,7 @@ import {
   ListChecks,
   Loader2,
   Plus,
+  Receipt,
   Syringe,
   UtensilsCrossed,
   Wallet,
@@ -45,6 +46,8 @@ import {
   localDateKey,
 } from "@/lib/dashboard";
 import { canManageFinance } from "@/lib/finance";
+import { billDaysLeft, billDueLabel, upcomingBills } from "@/lib/bills";
+import { useBills } from "@/hooks/useBills";
 import { canSeeNavigation } from "@/lib/navigation";
 import type { KidProfile } from "@/types";
 
@@ -160,6 +163,60 @@ function KidReminders({ kid, today }: { kid: KidProfile; today: string }) {
           Tidak ada jadwal vaksin tertunda.
         </p>
       )}
+    </div>
+  );
+}
+
+/** Tagihan terlambat atau jatuh tempo dalam 7 hari; hanya dirender untuk anggota dewasa. */
+function BillReminders({ today }: { today: string }) {
+  const bills = useBills();
+  if (bills.isPending) return <LoadingBlock />;
+  if (bills.isError) return <ErrorBlock retry={() => void bills.refetch()} />;
+  const list = upcomingBills(bills.data ?? [], today);
+  if (!bills.data?.length)
+    return (
+      <ContentState
+        title="Jangan sampai lupa bayar"
+        description="Catat listrik, BPJS, SPP, atau internet agar Habit mengingatkan sebelum jatuh tempo."
+        action={
+          <Link href="/bills" className={`${actionClass} bg-muted`}>
+            Tambah tagihan
+          </Link>
+        }
+      />
+    );
+  if (!list.length)
+    return (
+      <p className="text-sm text-muted-foreground">
+        Tidak ada tagihan dalam 7 hari ke depan.
+      </p>
+    );
+  return (
+    <div>
+      {list.map((bill) => {
+        const overdue = billDaysLeft(bill, today) < 0;
+        return (
+          <Link
+            key={bill.id}
+            href={`/bills?record=${bill.id}`}
+            className="flex items-center justify-between gap-3 border-t border-border py-3 first:border-t-0"
+          >
+            <span className="min-w-0">
+              <span className="block break-words text-sm text-foreground">
+                {bill.name}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {rupiah(bill.amount)}
+              </span>
+            </span>
+            <span
+              className={`shrink-0 rounded-lg px-2 py-1 text-xs ${overdue ? "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-200" : "bg-muted text-foreground"}`}
+            >
+              {billDueLabel(bill, today)}
+            </span>
+          </Link>
+        );
+      })}
     </div>
   );
 }
@@ -659,6 +716,20 @@ export default function DashboardPage() {
       )}
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
+        {showFinance && (
+          <Section
+            title="Tagihan terdekat"
+            href="/bills"
+            icon={
+              <Receipt
+                size={19}
+                className="text-primary-600 dark:text-primary-200"
+              />
+            }
+          >
+            <BillReminders today={localDateKey(now)} />
+          </Section>
+        )}
         {canManageKids(user?.role) && (
           <Section
             title="Pengingat anak"

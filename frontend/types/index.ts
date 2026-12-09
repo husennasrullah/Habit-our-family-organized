@@ -194,6 +194,42 @@ export interface Task {
   updated_at: string;
 }
 
+// ─── Bills (Tagihan Rutin) ───────────────────────────────────────────────────
+
+export type BillCycle = "monthly" | "yearly";
+
+export interface BillPayment {
+  id: string;
+  bill_id: string;
+  due_date: string;
+  paid_date: string;
+  amount: number;
+  expense_id: string | null;
+  paid_by: string;
+  payer_name?: string;
+  note: string;
+  created_at: string;
+}
+
+export interface Bill {
+  id: string;
+  family_id: string;
+  created_by: string;
+  name: string;
+  category: string;
+  amount: number;
+  cycle: BillCycle;
+  due_day: number;
+  next_due_date: string;
+  reminder_days: number;
+  payer_id: string | null;
+  notes: string;
+  is_active: boolean;
+  last_payment: BillPayment | null;
+  created_at: string;
+  updated_at: string;
+}
+
 // ─── Financial Goals ─────────────────────────────────────────────────────────
 
 export interface FinancialGoal {

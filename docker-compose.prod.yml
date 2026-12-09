@@ -118,6 +118,7 @@ services:
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY}
       VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:admin@keluarga.dev}
       NOTIFICATION_TIME: ${NOTIFICATION_TIME:-0 4 * * *}
+      BILL_NOTIFICATION_TIME: ${BILL_NOTIFICATION_TIME:-0 7 * * *}
     depends_on:
       postgres:
         condition: service_healthy

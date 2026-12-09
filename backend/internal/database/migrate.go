@@ -31,6 +31,8 @@ func AutoMigrate() {
 		&models.PushSubscription{},
 		&models.FinancialGoal{},
 		&models.FinancialGoalEntry{},
+		&models.Bill{},
+		&models.BillPayment{},
 		&models.Trip{},
 		&models.TripMember{},
 		&models.TripItinerary{},

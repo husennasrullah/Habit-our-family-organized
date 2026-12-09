@@ -16,6 +16,8 @@ type CalendarRow struct {
 	StartTime   string
 	EndTime     string
 	Status      string
+	Cycle       string // tagihan: monthly | yearly
+	AnchorDay   int    // tagihan: tanggal acuan jatuh tempo
 }
 
 func (r *EventRepository) CalendarRows(familyID uuid.UUID, from, to string, adult bool) ([]CalendarRow, error) {
@@ -46,6 +48,7 @@ func (r *EventRepository) CalendarRows(familyID uuid.UUID, from, to string, adul
 			sourceQuery{"milestone", `SELECT m.id::text,k.id::text AS parent_id,m.title || ' · ' || k.name AS title,m.achieved_at::text AS date FROM milestones m JOIN kid_profiles k ON k.id=m.kid_id WHERE k.family_id=? AND k.deleted_at IS NULL AND m.deleted_at IS NULL AND m.is_achieved=true AND m.achieved_at BETWEEN ?::date AND ?::date`, []interface{}{familyID, from, to}},
 			sourceQuery{"goal", `SELECT id::text,title,notes AS description,deadline::text AS date,CASE WHEN is_achieved THEN 'done' ELSE 'pending' END AS status FROM financial_goals WHERE family_id=? AND deleted_at IS NULL AND deadline BETWEEN ?::date AND ?::date`, []interface{}{familyID, from, to}},
 			sourceQuery{"expense", `SELECT id::text,COALESCE(NULLIF(description,''),category) AS title,category AS description,date::text FROM expenses WHERE family_id=? AND deleted_at IS NULL AND date BETWEEN ?::date AND ?::date`, []interface{}{familyID, from, to}},
+			sourceQuery{"bill", `SELECT id::text,name AS title,category AS description,next_due_date::text AS date,cycle,due_day AS anchor_day FROM bills WHERE family_id=? AND deleted_at IS NULL AND is_active=true AND next_due_date <= ?::date`, []interface{}{familyID, to}},
 			sourceQuery{"trip_expense", `SELECT e.id::text,t.id::text AS parent_id,e.title,t.title AS description,e.date::text FROM trip_expenses e JOIN trips t ON t.id=e.trip_id WHERE e.family_id=? AND t.family_id=e.family_id AND e.deleted_at IS NULL AND t.deleted_at IS NULL AND e.date BETWEEN ?::date AND ?::date`, []interface{}{familyID, from, to}},
 			sourceQuery{"budget", `SELECT b.id::text,'Anggaran · ' || b.category AS title,b.first_day::text AS date,(b.first_day + interval '1 month' - interval '1 day')::date::text AS end_date FROM (SELECT *,CASE WHEN year BETWEEN 1 AND 9998 AND month BETWEEN 1 AND 12 THEN make_date(year::integer,month::integer,1) END AS first_day FROM budgets WHERE family_id=? AND deleted_at IS NULL) b WHERE b.first_day <= ?::date AND (b.first_day + interval '1 month' - interval '1 day')::date >= ?::date`, []interface{}{familyID, to, from}},
 		)

@@ -61,6 +61,7 @@ func main() {
 	mealRepo      := repositories.NewMealPlanRepository(database.DB)
 	goalRepo      := repositories.NewFinancialGoalRepository(database.DB)
 	tripRepo      := repositories.NewTripRepository(database.DB)
+	billRepo      := repositories.NewBillRepository(database.DB)
 
 	// ─── Services ─────────────────────────────────────────────────────────────
 	authService     := services.NewAuthService(memberRepo, jwtManager, database.RDB, &cfg.Google)
@@ -78,11 +79,14 @@ func main() {
 	mealPlanService := services.NewMealPlanService(mealRepo)
 	goalService     := services.NewFinancialGoalService(goalRepo)
 	tripService     := services.NewTripService(tripRepo, eventRepo, storageClient)
+	billService     := services.NewBillService(billRepo)
 	pushSubRepo     := repositories.NewPushSubscriptionRepository(database.DB)
 
 	// ─── Scheduler: notifikasi meal plan jam 04:00 ────────────────────────────
 	mealNotifier := scheduler.NewMealNotifier(mealPlanService, pushSubRepo, &cfg.Push)
 	go mealNotifier.StartScheduler()
+	billNotifier := scheduler.NewBillNotifier(billService, pushSubRepo, &cfg.Push)
+	go billNotifier.StartScheduler()
 
 	// ─── Handlers ─────────────────────────────────────────────────────────────
 	authHandler     := handlers.NewAuthHandler(authService, &cfg.JWT, &cfg.Google)
@@ -96,6 +100,7 @@ func main() {
 	mealPlanHandler := handlers.NewMealPlanHandler(mealPlanService)
 	goalHandler     := handlers.NewFinancialGoalHandler(goalService)
 	tripHandler     := handlers.NewTripHandler(tripService)
+	billHandler     := handlers.NewBillHandler(billService)
 	pushHandler     := handlers.NewPushHandler(pushSubRepo)
 
 	// ─── WebSocket Hub ────────────────────────────────────────────────────────
@@ -249,6 +254,16 @@ func main() {
 	goals.Put("/:id",        goalHandler.UpdateGoal)
 	goals.Patch("/:id/progress", goalHandler.AddFund)
 	goals.Delete("/:id",    goalHandler.DeleteGoal)
+
+	// Bills (Tagihan Rutin) — bagian dari keuangan, hanya untuk admin dan anggota dewasa.
+	bills := api.Group("/bills", authMw, middleware.RequireRole("admin", "member"), wsHub.Notify("bills"))
+	bills.Get("", billHandler.List)
+	bills.Post("", billHandler.Create)
+	bills.Put("/:id", billHandler.Update)
+	bills.Delete("/:id", billHandler.Delete)
+	bills.Post("/:id/pay", billHandler.Pay)
+	bills.Get("/:id/payments", billHandler.Payments)
+	bills.Delete("/:id/payments/:payment_id", billHandler.UndoPayment)
 
 	// Meal Plan routes
 	meals := api.Group("/meal-plans", authMw, wsHub.Notify("meal-plans"))

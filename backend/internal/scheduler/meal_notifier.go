@@ -118,6 +118,11 @@ func buildNotificationPayload(meals []models.MealPlan) string {
 
 // sendToSubscription mengirim push notification ke satu subscription
 func (n *MealNotifier) sendToSubscription(sub models.PushSubscription, payload string) {
+	sendPush(n.pushCfg, n.subRepo, sub, payload)
+}
+
+// sendPush dipakai bersama oleh semua notifier; subscription kedaluwarsa (404/410) dibersihkan.
+func sendPush(pushCfg *config.PushConfig, subRepo *repositories.PushSubscriptionRepository, sub models.PushSubscription, payload string) {
 	if err := pushvalidation.Validate(sub.Endpoint, sub.P256DH, sub.Auth); err != nil {
 		log.Printf("[Scheduler] Subscription invalid untuk member %s: %v", sub.MemberID, err)
 		return
@@ -129,9 +134,9 @@ func (n *MealNotifier) sendToSubscription(sub models.PushSubscription, payload s
 			P256dh: sub.P256DH,
 		},
 	}, &webpush.Options{
-		VAPIDPublicKey:  n.pushCfg.VAPIDPublicKey,
-		VAPIDPrivateKey: n.pushCfg.VAPIDPrivateKey,
-		Subscriber:      n.pushCfg.VAPIDSubject,
+		VAPIDPublicKey:  pushCfg.VAPIDPublicKey,
+		VAPIDPrivateKey: pushCfg.VAPIDPrivateKey,
+		Subscriber:      pushCfg.VAPIDSubject,
 		TTL:             3600,
 		HTTPClient:      &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(req *http.Request, via []*http.Request) error { return http.ErrUseLastResponse }},
 	})
@@ -141,7 +146,7 @@ func (n *MealNotifier) sendToSubscription(sub models.PushSubscription, payload s
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode == http.StatusGone || resp.StatusCode == http.StatusNotFound {
-		if err := n.subRepo.DeleteByEndpoint(sub.Endpoint, sub.FamilyID, sub.MemberID); err != nil {
+		if err := subRepo.DeleteByEndpoint(sub.Endpoint, sub.FamilyID, sub.MemberID); err != nil {
 			log.Printf("[Scheduler] Gagal membersihkan subscription: %v", err)
 		}
 		return

@@ -102,6 +102,11 @@ func calendarRowEvents(row repositories.CalendarRow, familyID uuid.UUID, from, t
 	}
 	birthday := row.Source == "birthday" || row.Source == "kid_birthday"
 	dates := []time.Time{day}
+	if row.Source == "bill" {
+		// Tagihan berulang: tampilkan jatuh tempo berikutnya dan perulangannya dalam rentang.
+		fromDay, toDay := billToday(from), billToday(to)
+		dates = BillOccurrences(day, row.Cycle, row.AnchorDay, fromDay, toDay)
+	}
 	if birthday {
 		dates = nil
 		for year := from.In(calendarLocation).Year(); year <= to.In(calendarLocation).Year(); year++ {
@@ -211,6 +216,14 @@ func calendarRowEvents(row repositories.CalendarRow, familyID uuid.UUID, from, t
 			color = "emerald"
 			href = "/budget"
 			q.Set("tab", "budgets")
+		case "bill":
+			prefix = "Tagihan · "
+			color = "emerald"
+			href = "/bills"
+			row.Status = "unpaid"
+			if date == raw && date < time.Now().In(calendarLocation).Format("2006-01-02") {
+				row.Status = "overdue"
+			}
 		case "trip_expense":
 			prefix = "Biaya liburan · "
 			color = "emerald"

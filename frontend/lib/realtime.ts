@@ -24,6 +24,7 @@ const SYNC_KEYS: Record<string, string[]> = {
   budgets: ["budgets"],
   "shopping-items": ["shopping-items", "expenses"],
   "financial-goals": ["financial-goals"],
+  bills: ["bills", "expenses", "events"],
   "meal-plans": ["meal-plans", "events"],
   trips: ["trips", "events"],
   memories: ["memories"],

@@ -302,6 +302,7 @@ export default function CalendarPage() {
                     given: "Sudah diberikan",
                     scheduled: "Terjadwal",
                     overdue: "Terlambat",
+                    unpaid: "Belum dibayar",
                     planning: "Direncanakan",
                     ongoing: "Berlangsung",
                     completed: "Selesai",

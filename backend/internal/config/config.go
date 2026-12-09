@@ -56,10 +56,11 @@ type GoogleConfig struct {
 }
 
 type PushConfig struct {
-	VAPIDPublicKey   string
-	VAPIDPrivateKey  string
-	VAPIDSubject     string // contoh: mailto:admin@keluarga.dev
-	NotificationTime string // cron expression, default: "0 4 * * *"
+	VAPIDPublicKey       string
+	VAPIDPrivateKey      string
+	VAPIDSubject         string // contoh: mailto:admin@keluarga.dev
+	NotificationTime     string // cron expression, default: "0 4 * * *"
+	BillNotificationTime string // cron expression pengingat tagihan, default: "0 7 * * *"
 }
 
 type StorageConfig struct {
@@ -118,10 +119,11 @@ func Load() *Config {
 			FrontendBaseURL: getEnv("FRONTEND_BASE_URL", "http://localhost:3000"),
 		},
 		Push: PushConfig{
-			VAPIDPublicKey:   getEnv("VAPID_PUBLIC_KEY", ""),
-			VAPIDPrivateKey:  getEnv("VAPID_PRIVATE_KEY", ""),
-			VAPIDSubject:     getEnv("VAPID_SUBJECT", "mailto:admin@keluarga.dev"),
-			NotificationTime: getEnv("NOTIFICATION_TIME", "0 4 * * *"),
+			VAPIDPublicKey:       getEnv("VAPID_PUBLIC_KEY", ""),
+			VAPIDPrivateKey:      getEnv("VAPID_PRIVATE_KEY", ""),
+			VAPIDSubject:         getEnv("VAPID_SUBJECT", "mailto:admin@keluarga.dev"),
+			NotificationTime:     getEnv("NOTIFICATION_TIME", "0 4 * * *"),
+			BillNotificationTime: getEnv("BILL_NOTIFICATION_TIME", "0 7 * * *"),
 		},
 		Storage: loadStorageConfig(),
 	}

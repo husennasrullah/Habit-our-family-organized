@@ -48,6 +48,30 @@ func (r *PushSubscriptionRepository) GetByFamily(familyID uuid.UUID) ([]models.P
 	return subs, nil
 }
 
+// GetAdultsByFamily — seperti GetByFamily, tetapi hanya perangkat milik admin/anggota dewasa
+// yang masih tergabung di keluarga ini (untuk notifikasi keuangan seperti tagihan).
+func (r *PushSubscriptionRepository) GetAdultsByFamily(familyID uuid.UUID) ([]models.PushSubscription, error) {
+	subs, err := r.GetByFamily(familyID)
+	if err != nil || len(subs) == 0 {
+		return subs, err
+	}
+	var adults []uuid.UUID
+	if err := r.db.Model(&models.FamilyMember{}).Where("family_id = ? AND role IN ?", familyID, []string{"admin", "member"}).Pluck("id", &adults).Error; err != nil {
+		return nil, err
+	}
+	allowed := make(map[uuid.UUID]bool, len(adults))
+	for _, id := range adults {
+		allowed[id] = true
+	}
+	out := subs[:0]
+	for _, sub := range subs {
+		if allowed[sub.MemberID] {
+			out = append(out, sub)
+		}
+	}
+	return out, nil
+}
+
 // GetAllFamilyIDs mengembalikan daftar unik family_id yang punya subscription
 func (r *PushSubscriptionRepository) GetAllFamilyIDs() ([]uuid.UUID, error) {
 	var ids []uuid.UUID

@@ -413,6 +413,7 @@ VAPID_PUBLIC_KEY=BL5z1234...       # dari output di atas
 VAPID_PRIVATE_KEY=xXy9876...       # dari output di atas
 VAPID_SUBJECT=mailto:admin@keluarga.dev   # ganti dengan email kamu
 NOTIFICATION_TIME=0 4 * * *        # cron: setiap hari jam 04:00
+BILL_NOTIFICATION_TIME=0 7 * * *   # cron: pengingat tagihan jam 07:00 WIB
 ```
 
 > **Format cron** `NOTIFICATION_TIME`:
