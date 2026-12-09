@@ -560,3 +560,77 @@ export interface UpdateMealPlanPayload {
   notes?: string;
   recipe_url?: string;
 }
+
+// ─── Ibadah ──────────────────────────────────────────────────────────────────
+
+export type PrayerName = "subuh" | "dzuhur" | "ashar" | "maghrib" | "isya";
+export type ScheduleTimeName =
+  | "imsak"
+  | "subuh"
+  | "terbit"
+  | "dhuha"
+  | "dzuhur"
+  | "ashar"
+  | "maghrib"
+  | "isya";
+export type IbadahTimezone = "Asia/Jakarta" | "Asia/Makassar" | "Asia/Jayapura";
+
+export interface IbadahSettings {
+  configured: boolean;
+  city: string;
+  latitude: number;
+  longitude: number;
+  timezone: IbadahTimezone;
+  zone_label: string;
+  hijri_offset: number;
+  adjustments: Record<PrayerName, number>;
+  prayer_reminder: boolean;
+  prayer_lead_minutes: number;
+  dzikir_reminder: boolean;
+  fasting_reminder: boolean;
+  friday_reminder: boolean;
+  qibla: number;
+  today: string;
+}
+
+export interface HijriDate {
+  year: number;
+  month: number;
+  day: number;
+  label: string;
+}
+
+export interface PrayerScheduleDay {
+  date: string;
+  hijri: HijriDate;
+  times: Record<ScheduleTimeName, string>;
+  fasting: { name: string; wajib: boolean } | null;
+}
+
+export interface IslamicDay {
+  date: string;
+  name: string;
+  hijri: string;
+  note?: string;
+}
+
+export interface IbadahLog {
+  id?: string;
+  family_id?: string;
+  member_id: string;
+  date: string;
+  subuh: boolean;
+  dzuhur: boolean;
+  ashar: boolean;
+  maghrib: boolean;
+  isya: boolean;
+  tahajud: boolean;
+  dhuha: boolean;
+  dzikir_pagi: boolean;
+  dzikir_petang: boolean;
+  puasa: boolean;
+  sedekah: boolean;
+  tilawah_pages: number;
+}
+
+export type IbadahLogPatch = Partial<Omit<IbadahLog, "id" | "family_id" | "member_id" | "date">>;

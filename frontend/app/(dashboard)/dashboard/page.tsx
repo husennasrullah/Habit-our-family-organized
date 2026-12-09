@@ -17,6 +17,7 @@ import {
   Images,
   ListChecks,
   Loader2,
+  MoonStar,
   Plus,
   Receipt,
   Syringe,
@@ -49,6 +50,7 @@ import { canManageFinance } from "@/lib/finance";
 import { billDaysLeft, billDueLabel, upcomingBills } from "@/lib/bills";
 import { useBills } from "@/hooks/useBills";
 import { canSeeNavigation } from "@/lib/navigation";
+import { NextPrayerWidget } from "@/components/ibadah/NextPrayerWidget";
 import type { KidProfile } from "@/types";
 
 const rupiah = (value: number) =>
@@ -716,6 +718,18 @@ export default function DashboardPage() {
       )}
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
+        <Section
+          title="Sholat berikutnya"
+          href="/ibadah"
+          icon={
+            <MoonStar
+              size={19}
+              className="text-primary-600 dark:text-primary-200"
+            />
+          }
+        >
+          <NextPrayerWidget />
+        </Section>
         {showFinance && (
           <Section
             title="Tagihan terdekat"

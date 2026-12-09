@@ -573,7 +573,7 @@ function PushSettings({ enabled }: { enabled: boolean }) {
   return (
     <div>
       <p className="text-xs text-muted-foreground leading-relaxed">
-        Pengingat Jadwal Makan dan tagihan pada perangkat ini.
+        Pengingat Jadwal Makan, tagihan, dan ibadah (adzan, dzikir, puasa) pada perangkat ini.
       </p>
       {supported === false ? (
         <p className="mt-2 text-xs text-muted-foreground">

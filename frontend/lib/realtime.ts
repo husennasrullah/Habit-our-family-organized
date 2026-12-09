@@ -30,6 +30,7 @@ const SYNC_KEYS: Record<string, string[]> = {
   memories: ["memories"],
   kids: ["kids", "events"],
   documents: ["documents"],
+  ibadah: ["ibadah"],
   family: ["family", "family-members"],
 };
 

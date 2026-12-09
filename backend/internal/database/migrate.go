@@ -33,6 +33,8 @@ func AutoMigrate() {
 		&models.FinancialGoalEntry{},
 		&models.Bill{},
 		&models.BillPayment{},
+		&models.IbadahSetting{},
+		&models.IbadahLog{},
 		&models.Trip{},
 		&models.TripMember{},
 		&models.TripItinerary{},

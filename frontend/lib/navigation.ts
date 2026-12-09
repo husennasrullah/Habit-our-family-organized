@@ -1,12 +1,13 @@
 import { canManageFinance } from "@/lib/finance";
 import { canManageKids } from "@/lib/kids";
-import { House, CalendarDays, ListChecks, Wallet, Receipt, UtensilsCrossed, Plane, Images, Baby, FolderOpen, Settings } from "lucide-react";
+import { House, CalendarDays, ListChecks, Wallet, Receipt, MoonStar, UtensilsCrossed, Plane, Images, Baby, FolderOpen, Settings } from "lucide-react";
 
 export const navigation = [
   { href: "/dashboard", label: "Beranda", group: "Sehari-hari", icon: House },
   { href: "/calendar", label: "Kalender", group: "Sehari-hari", icon: CalendarDays },
   { href: "/tasks", label: "Tugas", group: "Sehari-hari", icon: ListChecks },
   { href: "/meals", label: "Jadwal Makan", group: "Sehari-hari", icon: UtensilsCrossed },
+  { href: "/ibadah", label: "Ibadah", group: "Sehari-hari", icon: MoonStar },
   { href: "/budget", label: "Keuangan", group: "Keluarga", icon: Wallet },
   { href: "/bills", label: "Tagihan", group: "Keluarga", icon: Receipt },
   { href: "/kids", label: "Anak", group: "Keluarga", icon: Baby },

@@ -62,6 +62,7 @@ func main() {
 	goalRepo      := repositories.NewFinancialGoalRepository(database.DB)
 	tripRepo      := repositories.NewTripRepository(database.DB)
 	billRepo      := repositories.NewBillRepository(database.DB)
+	ibadahRepo    := repositories.NewIbadahRepository(database.DB)
 
 	// ─── Services ─────────────────────────────────────────────────────────────
 	authService     := services.NewAuthService(memberRepo, jwtManager, database.RDB, &cfg.Google)
@@ -80,6 +81,7 @@ func main() {
 	goalService     := services.NewFinancialGoalService(goalRepo)
 	tripService     := services.NewTripService(tripRepo, eventRepo, storageClient)
 	billService     := services.NewBillService(billRepo)
+	ibadahService   := services.NewIbadahService(ibadahRepo)
 	pushSubRepo     := repositories.NewPushSubscriptionRepository(database.DB)
 
 	// ─── Scheduler: notifikasi meal plan jam 04:00 ────────────────────────────
@@ -87,6 +89,8 @@ func main() {
 	go mealNotifier.StartScheduler()
 	billNotifier := scheduler.NewBillNotifier(billService, pushSubRepo, &cfg.Push)
 	go billNotifier.StartScheduler()
+	ibadahNotifier := scheduler.NewIbadahNotifier(ibadahService, pushSubRepo, &cfg.Push)
+	go ibadahNotifier.StartScheduler()
 
 	// ─── Handlers ─────────────────────────────────────────────────────────────
 	authHandler     := handlers.NewAuthHandler(authService, &cfg.JWT, &cfg.Google)
@@ -101,6 +105,7 @@ func main() {
 	goalHandler     := handlers.NewFinancialGoalHandler(goalService)
 	tripHandler     := handlers.NewTripHandler(tripService)
 	billHandler     := handlers.NewBillHandler(billService)
+	ibadahHandler   := handlers.NewIbadahHandler(ibadahService)
 	pushHandler     := handlers.NewPushHandler(pushSubRepo)
 
 	// ─── WebSocket Hub ────────────────────────────────────────────────────────
@@ -264,6 +269,16 @@ func main() {
 	bills.Post("/:id/pay", billHandler.Pay)
 	bills.Get("/:id/payments", billHandler.Payments)
 	bills.Delete("/:id/payments/:payment_id", billHandler.UndoPayment)
+
+	// Ibadah — jadwal sholat, Hijriah, kiblat dan catatan ibadah harian. Semua anggota bisa melihat;
+	// pengaturan keluarga hanya admin/member, catatan tidak untuk view_only (dicek juga di service).
+	ibadah := api.Group("/ibadah", authMw, wsHub.Notify("ibadah"))
+	ibadah.Get("/settings", ibadahHandler.Settings)
+	ibadah.Put("/settings", middleware.RequireRole("admin", "member"), ibadahHandler.UpdateSettings)
+	ibadah.Get("/schedule", ibadahHandler.Schedule)
+	ibadah.Get("/islamic-days", ibadahHandler.IslamicDays)
+	ibadah.Get("/logs", ibadahHandler.Logs)
+	ibadah.Put("/logs/:date", middleware.RequireRole("admin", "member", "child"), ibadahHandler.UpdateLog)
 
 	// Meal Plan routes
 	meals := api.Group("/meal-plans", authMw, wsHub.Notify("meal-plans"))
