@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { ModalFrame } from "@/components/shared/ModalFrame";
 import { Button } from "@/components/ui/button";
-import { EXPENSE_CATEGORIES } from "@/components/budget/ExpenseModal";
+import { EXPENSE_CATEGORIES } from "@/lib/finance";
 import { billToday } from "@/lib/bills";
 import type { BillFormValues } from "@/hooks/useBills";
 import type { Bill, FamilyMember } from "@/types";

@@ -627,12 +627,12 @@ export default function DashboardPage() {
                 {finance.hasBudget ? (
                   <>
                     <div className="mb-2 mt-5 flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
-                      <span>Dari anggaran {rupiah(finance.total)}</span>
+                      <span>Dari batas belanja {rupiah(finance.total)}</span>
                       <span>{finance.percentage}% terpakai</span>
                     </div>
                     <div
                       role="progressbar"
-                      aria-label="Anggaran terpakai"
+                      aria-label="Batas belanja terpakai"
                       aria-valuemin={0}
                       aria-valuemax={100}
                       aria-valuenow={finance.barPercentage}
@@ -648,8 +648,8 @@ export default function DashboardPage() {
                       className={`mt-3 text-sm ${finance.remaining! < 0 ? "text-red-700 dark:text-red-200" : "text-muted-foreground"}`}
                     >
                       {finance.remaining! < 0
-                        ? "Melebihi anggaran"
-                        : "Sisa anggaran"}{" "}
+                        ? "Melebihi batas"
+                        : "Sisa batas"}{" "}
                       <span className="font-medium">
                         {rupiah(Math.abs(finance.remaining!))}
                       </span>
@@ -657,12 +657,12 @@ export default function DashboardPage() {
                   </>
                 ) : (
                   <div className="mt-4 rounded-xl bg-muted p-4">
-                    <p className="text-sm font-medium">Anggaran belum diatur</p>
+                    <p className="text-sm font-medium">Batas belanja belum diatur</p>
                     <Link
                       href="/budget"
                       className="mt-1 inline-flex min-h-11 items-center gap-1 text-xs text-primary-700 dark:text-primary-200"
                     >
-                      Atur anggaran keluarga
+                      Atur batas belanja
                       <ArrowUpRight size={14} />
                     </Link>
                   </div>

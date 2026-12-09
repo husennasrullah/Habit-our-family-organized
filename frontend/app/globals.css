@@ -2591,3 +2591,21 @@
   .habit-dialog select,
   .habit-dialog textarea { font-size: 13px !important; }
 }
+
+/* Kolom Rupiah (MoneyInput): bingkai ada di pembungkus, input di dalamnya polos. */
+.habit-dialog input.money-input:not([type="checkbox"]),
+input.money-input {
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+  background-color: transparent !important;
+  padding-left: 6px !important;
+  padding-right: 10px !important;
+}
+.habit-dialog input.money-input.money-input-lg,
+input.money-input.money-input-lg {
+  font-size: 20px !important;
+  font-weight: 700;
+  height: 48px !important;
+  min-height: 48px !important;
+}

@@ -63,6 +63,7 @@ func main() {
 	tripRepo      := repositories.NewTripRepository(database.DB)
 	billRepo      := repositories.NewBillRepository(database.DB)
 	ibadahRepo    := repositories.NewIbadahRepository(database.DB)
+	incomeRepo    := repositories.NewIncomeRepository(database.DB)
 
 	// ─── Services ─────────────────────────────────────────────────────────────
 	authService     := services.NewAuthService(memberRepo, jwtManager, database.RDB, &cfg.Google)
@@ -82,6 +83,7 @@ func main() {
 	tripService     := services.NewTripService(tripRepo, eventRepo, storageClient)
 	billService     := services.NewBillService(billRepo)
 	ibadahService   := services.NewIbadahService(ibadahRepo)
+	incomeService   := services.NewIncomeService(incomeRepo)
 	pushSubRepo     := repositories.NewPushSubscriptionRepository(database.DB)
 
 	// ─── Scheduler: notifikasi meal plan jam 04:00 ────────────────────────────
@@ -106,6 +108,7 @@ func main() {
 	tripHandler     := handlers.NewTripHandler(tripService)
 	billHandler     := handlers.NewBillHandler(billService)
 	ibadahHandler   := handlers.NewIbadahHandler(ibadahService)
+	incomeHandler   := handlers.NewIncomeHandler(incomeService)
 	pushHandler     := handlers.NewPushHandler(pushSubRepo)
 
 	// ─── WebSocket Hub ────────────────────────────────────────────────────────
@@ -181,6 +184,12 @@ func main() {
 	expenses.Post("", budgetHandler.CreateExpense)
 	expenses.Put("/:id", budgetHandler.UpdateExpense)
 	expenses.Delete("/:id", budgetHandler.DeleteExpense)
+
+	incomes := api.Group("/incomes", authMw, middleware.RequireRole("admin", "member"), wsHub.Notify("incomes"))
+	incomes.Get("", incomeHandler.List)
+	incomes.Post("", incomeHandler.Create)
+	incomes.Put("/:id", incomeHandler.Update)
+	incomes.Delete("/:id", incomeHandler.Delete)
 
 	budgets := api.Group("/budgets", authMw, middleware.RequireRole("admin", "member"), wsHub.Notify("budgets"))
 	budgets.Get("", budgetHandler.GetBudgets)

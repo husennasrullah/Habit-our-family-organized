@@ -56,45 +56,54 @@ export function ShoppingList({
 
   if (isError) return <QueryError retry={() => void refetch()} />;
   return (
-    <div className="rounded-xl border border-border bg-card overflow-hidden">
+    <div className="overflow-hidden rounded-2xl border border-border bg-card">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-border px-4 py-3">
-        <div className="flex items-center gap-2">
-          <ShoppingCart className="h-4 w-4 text-primary-500" />
-          <h3 className="text-sm font-semibold text-foreground">
-            Daftar Belanja
-          </h3>
-          {items.length > 0 && (
-            <span className="rounded-full bg-primary-100 px-1.5 py-0.5 text-xs font-semibold text-primary-600">
-              {unchecked.length}
-            </span>
-          )}
-        </div>
-        {checked.length > 0 && (
-          <button
-            onClick={handleClear}
-            disabled={clearChecked.isPending}
-            className="text-xs font-medium text-muted-foreground hover:text-error-600 transition-colors"
-          >
-            {clearChecked.isPending ? (
-              <Loader2 className="h-3 w-3 animate-spin" />
-            ) : (
-              "Hapus tercentang"
+      <div className="flex items-start gap-3 border-b border-border px-4 py-3">
+        <span
+          aria-hidden="true"
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-700 dark:bg-primary-950 dark:text-primary-200"
+        >
+          <ShoppingCart className="h-[18px] w-[18px]" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="text-sm font-semibold text-foreground">
+              Daftar belanja
+            </h2>
+            {unchecked.length > 0 && (
+              <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
+                {unchecked.length} belum dibeli
+              </span>
             )}
-          </button>
-        )}
+          </div>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Centang yang sudah dibeli, lalu catat totalnya sesuai struk.
+          </p>
+        </div>
       </div>
 
       {checked.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-primary-50 px-4 py-3 dark:bg-primary-950">
-          <p className="text-sm">
-            {checked.length} item siap dicatat. Isi total sesuai struk.
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border bg-primary-50 px-4 py-3 dark:bg-primary-950">
+          <div className="min-w-0">
+            <p className="text-sm">
+              <strong>{checked.length} barang</strong> sudah dibeli.
+            </p>
+            <button
+              onClick={handleClear}
+              disabled={clearChecked.isPending}
+              className="mt-0.5 inline-flex items-center gap-1 text-xs text-muted-foreground underline-offset-2 hover:text-red-600 hover:underline disabled:opacity-50"
+            >
+              {clearChecked.isPending && (
+                <Loader2 className="h-3 w-3 animate-spin" />
+              )}
+              Hapus tanpa mencatat
+            </button>
+          </div>
           <button
             onClick={() => onCheckout(checked)}
-            className="rounded-xl bg-primary-600 px-4 py-2 text-sm font-semibold text-white"
+            className="rounded-xl bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700"
           >
-            Selesaikan belanja
+            Catat totalnya
           </button>
         </div>
       )}
@@ -107,7 +116,7 @@ export function ShoppingList({
           onKeyDown={(e) => e.key === "Enter" && handleAdd()}
           aria-label="Item belanja baru"
           placeholder="Tambah item belanja..."
-          className="flex-1 bg-transparent py-1 text-sm text-foreground placeholder-neutral-400 focus:outline-none"
+          className="min-w-0 flex-1 bg-transparent py-1 text-sm text-foreground placeholder-neutral-400 focus:outline-none"
         />
         <button
           onClick={handleAdd}
@@ -124,14 +133,14 @@ export function ShoppingList({
       </div>
 
       {/* Item list */}
-      <ul className="max-h-80 divide-y divide-neutral-100 overflow-y-auto">
+      <ul className="divide-y divide-border">
         {isLoading ? (
           <li className="px-4 py-6 text-center text-sm text-muted-foreground">
             Memuat...
           </li>
         ) : items.length === 0 ? (
           <li className="px-4 py-8 text-center text-sm text-muted-foreground">
-            Daftar belanja kosong
+            Daftar masih kosong. Tulis barang yang perlu dibeli di atas.
           </li>
         ) : (
           <>

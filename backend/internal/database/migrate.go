@@ -18,6 +18,7 @@ func AutoMigrate() {
 		&models.Task{},
 		&models.Expense{},
 		&models.Budget{},
+		&models.Income{},
 		&models.ShoppingItem{},
 		&models.Memory{},
 		&models.MemoryPhoto{},

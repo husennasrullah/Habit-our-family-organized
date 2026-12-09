@@ -6,6 +6,7 @@ import { useState, useEffect } from "react";
 import { z } from "zod";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { MoneyInput } from "@/components/budget/MoneyInput";
 import type { FinancialGoal } from "@/types";
 
 export interface GoalFormValues {
@@ -99,7 +100,7 @@ export function GoalModal({
         {/* Header */}
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-base font-semibold text-foreground">
-            {goal ? "Edit tabungan" : "Tambah tabungan"}
+            {goal ? "Ubah tabungan" : "Tabungan baru"}
           </h3>
           <button
             onClick={onClose}
@@ -117,7 +118,7 @@ export function GoalModal({
               className="block text-xs font-medium text-foreground mb-1"
               htmlFor="field-GoalModal-componentsbudget-0"
             >
-              Nama Target <span className="text-red-500">*</span>
+              Nama tabungan <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
@@ -125,6 +126,23 @@ export function GoalModal({
               className="w-full rounded-lg border border-neutral-300 bg-card px-3 py-2 text-sm focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-400/20"
               {...field("title")}
               id="field-GoalModal-componentsbudget-0"
+            />
+          </div>
+
+          {/* Target amount */}
+          <div className="col-span-2">
+            <label
+              className="block text-xs font-medium text-foreground mb-1"
+              htmlFor="field-GoalModal-componentsbudget-1"
+            >
+              Target <span className="text-red-500">*</span>
+            </label>
+            <MoneyInput
+              id="field-GoalModal-componentsbudget-1"
+              value={form.target_amount || null}
+              onChange={(v) =>
+                setForm((f) => ({ ...f, target_amount: v ?? 0 }))
+              }
             />
           </div>
 
@@ -138,52 +156,21 @@ export function GoalModal({
               Koreksi saldo secara manual
             </label>
           )}
-          {/* Target amount */}
-          <div>
-            <label
-              className="block text-xs font-medium text-foreground mb-1"
-              htmlFor="field-GoalModal-componentsbudget-1"
-            >
-              Nominal Target (Rp) <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="number"
-              step="0.01"
-              min={0}
-              className="w-full rounded-lg border border-neutral-300 bg-card px-3 py-2 text-sm focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-400/20"
-              {...field("target_amount")}
-              onChange={(e) =>
-                setForm((v) => ({
-                  ...v,
-                  target_amount: Number(e.target.value),
-                }))
-              }
-              id="field-GoalModal-componentsbudget-1"
-            />
-          </div>
-
           {/* Current amount */}
-          <div>
+          <div className="col-span-2">
             <label
               className="block text-xs font-medium text-foreground mb-1"
               htmlFor="field-GoalModal-componentsbudget-2"
             >
-              Sudah Terkumpul (Rp)
+              Sudah terkumpul
             </label>
-            <input
-              type="number"
-              step="0.01"
-              min={0}
-              className="w-full rounded-lg border border-neutral-300 bg-card px-3 py-2 text-sm focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-400/20"
-              {...field("current_amount")}
-              disabled={!!goal && !adjustBalance}
-              onChange={(e) =>
-                setForm((v) => ({
-                  ...v,
-                  current_amount: Number(e.target.value),
-                }))
-              }
+            <MoneyInput
               id="field-GoalModal-componentsbudget-2"
+              value={form.current_amount || null}
+              disabled={!!goal && !adjustBalance}
+              onChange={(v) =>
+                setForm((f) => ({ ...f, current_amount: v ?? 0 }))
+              }
             />
           </div>
 
@@ -193,7 +180,7 @@ export function GoalModal({
               className="block text-xs font-medium text-foreground mb-1"
               htmlFor="field-GoalModal-componentsbudget-3"
             >
-              Deadline (opsional)
+              Tenggat (opsional)
             </label>
             <input
               type="date"

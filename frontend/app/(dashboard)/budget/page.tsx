@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { format, getMonth, getYear } from "date-fns";
 import { id as locale } from "date-fns/locale";
-import { ChevronLeft, ChevronRight, Plus, Wallet } from "lucide-react";
+import { PiggyBank, Plus } from "lucide-react";
 import { isAxiosError } from "axios";
 import { toast } from "sonner";
 import { calendarNow } from "@/lib/calendarUtils";
+import { localDateKey } from "@/lib/dashboard";
 import { useCalendarContext } from "@/hooks/useCalendarContext";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { QueryError } from "@/components/shared/QueryError";
@@ -14,16 +15,15 @@ import { ContentState } from "@/components/shared/ContentState";
 import { useCanManageFinance } from "@/hooks/useFinanceAccess";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { MonthOverview } from "@/components/budget/MonthOverview";
+import { LimitList } from "@/components/budget/LimitList";
+import { TransactionList } from "@/components/budget/TransactionList";
 import {
-  ExpenseModal,
-  EXPENSE_CATEGORIES,
-  type ExpenseFormValues,
-} from "@/components/budget/ExpenseModal";
-import { BudgetProgress } from "@/components/budget/BudgetProgress";
-import {
-  BudgetModal,
-  type BudgetValues,
-} from "@/components/budget/BudgetModal";
+  TransactionModal,
+  type TransactionKind,
+  type TransactionValues,
+} from "@/components/budget/TransactionModal";
+import { LimitModal, type LimitValues } from "@/components/budget/LimitModal";
 import { ShoppingList } from "@/components/budget/ShoppingList";
 import { GoalCard } from "@/components/budget/GoalCard";
 import { GoalModal, type GoalFormValues } from "@/components/budget/GoalModal";
@@ -41,23 +41,49 @@ import {
   useCheckoutShopping,
 } from "@/hooks/useBudget";
 import {
+  useIncomes,
+  useCreateIncome,
+  useUpdateIncome,
+  useDeleteIncome,
+} from "@/hooks/useIncome";
+import {
   useFinancialGoals,
   useCreateGoal,
   useUpdateGoal,
   useAddFund,
   useDeleteGoal,
 } from "@/hooks/useFinancialGoals";
-import { financeOverview, rupiah } from "@/lib/finance";
+import {
+  EXPENSE_CATEGORIES,
+  financeOverview,
+  limitRows,
+  mergeTransactions,
+  rupiah,
+} from "@/lib/finance";
 import { cn } from "@/lib/utils";
-import type { Budget, Expense, FinancialGoal, ShoppingItem } from "@/types";
+import type {
+  Budget,
+  Expense,
+  FinancialGoal,
+  Income,
+  ShoppingItem,
+} from "@/types";
 
 const TABS = [
-  { value: "expenses", label: "Pengeluaran" },
-  { value: "budgets", label: "Anggaran" },
+  { value: "month", label: "Bulan ini" },
   { value: "goals", label: "Tabungan" },
   { value: "shopping", label: "Belanja" },
 ] as const;
 type Tab = (typeof TABS)[number]["value"];
+
+/** Tautan lama (kalender, dashboard) masih memakai nama tab sebelumnya. */
+function tabFromQuery(value?: string): Tab | undefined {
+  if (value === "expenses" || value === "budgets" || value === "month")
+    return "month";
+  if (value === "goals" || value === "shopping") return value;
+  return undefined;
+}
+
 function reportError(error: unknown, fallback: string) {
   toast.error(
     isAxiosError(error) && typeof error.response?.data?.message === "string"
@@ -73,7 +99,7 @@ export default function BudgetPage() {
       <div className="space-y-4">
         <PageHeader
           title="Keuangan"
-          description="Pengeluaran, anggaran, dan tabungan keluarga."
+          description="Uang masuk-keluar, batas belanja, dan tabungan keluarga."
         />
         <ContentState
           title="Akses terbatas"
@@ -84,26 +110,39 @@ export default function BudgetPage() {
   return <BudgetContent />;
 }
 
+type TrxDialog = {
+  kind?: TransactionKind;
+  expense?: Expense;
+  income?: Income;
+  items?: ShoppingItem[];
+};
+
 function BudgetContent() {
   const context = useCalendarContext();
-  const [tab, setTab] = useState<Tab>("expenses");
+  const [tab, setTab] = useState<Tab>("month");
   const [date, setDate] = useState(calendarNow);
   useEffect(() => {
     if (context.date) setDate(new Date(context.date + "T12:00:00"));
-    if (context.tab && TABS.some((t) => t.value === context.tab))
-      setTab(context.tab as Tab);
+    const fromQuery = tabFromQuery(context.tab);
+    if (fromQuery) setTab(fromQuery);
   }, [context.date, context.tab]);
+
   const month = getMonth(date) + 1,
     year = getYear(date);
   const period = format(date, "MMMM yyyy", { locale });
-  const [category, setCategory] = useState("");
-  const expenses = useExpenses(month, year, category),
+  const today = localDateKey(new Date());
+
+  const expenses = useExpenses(month, year),
+    incomes = useIncomes(month, year),
     summary = useBudgetSummary(month, year),
     budgets = useBudgets(month, year),
     goals = useFinancialGoals();
   const createExpense = useCreateExpense(),
     updateExpense = useUpdateExpense(),
     deleteExpense = useDeleteExpense(),
+    createIncome = useCreateIncome(),
+    updateIncome = useUpdateIncome(),
+    deleteIncome = useDeleteIncome(),
     upsertBudget = useUpsertBudget(),
     deleteBudget = useDeleteBudget(),
     checkout = useCheckoutShopping();
@@ -111,11 +150,9 @@ function BudgetContent() {
     updateGoal = useUpdateGoal(),
     addFund = useAddFund(),
     deleteGoal = useDeleteGoal();
-  const [expenseDialog, setExpenseDialog] = useState<{
-    expense?: Expense;
-    items?: ShoppingItem[];
-  } | null>(null);
-  const [budgetDialog, setBudgetDialog] = useState<{
+
+  const [trxDialog, setTrxDialog] = useState<TrxDialog | null>(null);
+  const [limitDialog, setLimitDialog] = useState<{
     budget?: Budget;
     category?: string;
   } | null>(null);
@@ -124,60 +161,96 @@ function BudgetContent() {
   );
   const [fundGoal, setFundGoal] = useState<FinancialGoal | null>(null);
   const [historyGoal, setHistoryGoal] = useState<FinancialGoal | null>(null);
-  const overview = financeOverview(
-    budgets.data ?? [],
-    summary.data?.by_category ?? [],
-  );
-  const monthlyError = budgets.isError || summary.isError;
-  const monthlyPending = budgets.isPending || summary.isPending;
-  const expensePending =
-    createExpense.isPending || updateExpense.isPending || checkout.isPending;
+
+  const actuals = summary.data?.by_category ?? [];
+  const overview = financeOverview(budgets.data ?? [], actuals);
+  const rows = limitRows(budgets.data ?? [], actuals);
+  const income = (incomes.data ?? []).reduce((s, i) => s + i.amount, 0);
+  const monthlyError = budgets.isError || summary.isError || incomes.isError;
+  const monthlyPending =
+    budgets.isPending || summary.isPending || incomes.isPending;
   const categories = Array.from(
     new Set([
       ...EXPENSE_CATEGORIES,
-      ...(summary.data?.by_category ?? []).map((a) => a.category),
+      ...actuals.map((a) => a.category),
       ...(budgets.data ?? []).map((b) => b.category),
     ]),
   );
+  const trxSaving =
+    createExpense.isPending ||
+    updateExpense.isPending ||
+    checkout.isPending ||
+    createIncome.isPending ||
+    updateIncome.isPending;
+  const trxDeleting = deleteExpense.isPending || deleteIncome.isPending;
 
-  async function saveExpense(values: ExpenseFormValues) {
-    if (expensePending) return;
+  const shiftMonth = (delta: number) =>
+    setDate(new Date(year, month - 1 + delta, 1));
+  const jumpTo = (key: string) => setDate(new Date(`${key}T12:00:00`));
+
+  async function saveTransaction(kind: TransactionKind, v: TransactionValues) {
+    if (trxSaving || !trxDialog) return;
     try {
-      if (expenseDialog?.items) {
+      if (trxDialog.items) {
         await checkout.mutateAsync({
-          ...values,
-          item_ids: expenseDialog.items.map((i) => i.id),
+          ...v,
+          item_ids: trxDialog.items.map((i) => i.id),
         });
-        toast.success("Belanja selesai dan pengeluaran tercatat");
-        setDate(new Date(`${values.date}T12:00:00`));
-        setCategory("");
-        setTab("expenses");
-      } else if (expenseDialog?.expense) {
-        await updateExpense.mutateAsync({
-          id: expenseDialog.expense.id,
-          ...values,
-        });
+        toast.success("Belanja tercatat sebagai pengeluaran");
+        setTab("month");
+        jumpTo(v.date);
+      } else if (trxDialog.expense) {
+        await updateExpense.mutateAsync({ id: trxDialog.expense.id, ...v });
         toast.success("Pengeluaran diperbarui");
+      } else if (trxDialog.income) {
+        await updateIncome.mutateAsync({ id: trxDialog.income.id, ...v });
+        toast.success("Pemasukan diperbarui");
+      } else if (kind === "income") {
+        await createIncome.mutateAsync(v);
+        toast.success("Pemasukan dicatat");
+        jumpTo(v.date);
       } else {
-        await createExpense.mutateAsync(values);
-        setDate(new Date(`${values.date}T12:00:00`));
-        toast.success("Pengeluaran ditambahkan");
+        await createExpense.mutateAsync(v);
+        toast.success("Pengeluaran dicatat");
+        jumpTo(v.date);
       }
-      setExpenseDialog(null);
+      setTrxDialog(null);
     } catch (error) {
-      reportError(error, "Gagal menyimpan pengeluaran");
+      reportError(error, "Gagal menyimpan transaksi");
     }
   }
-  async function saveBudget(values: BudgetValues) {
+
+  async function removeTransaction() {
+    const target = trxDialog?.expense ?? trxDialog?.income;
+    if (!target || trxDeleting) return;
+    const isIncome = !!trxDialog?.income;
+    if (
+      !window.confirm(
+        `Hapus ${isIncome ? "pemasukan" : "pengeluaran"} ${rupiah(target.amount)}?`,
+      )
+    )
+      return;
+    try {
+      if (isIncome) await deleteIncome.mutateAsync(target.id);
+      else await deleteExpense.mutateAsync(target.id);
+      setTrxDialog(null);
+      toast.success(isIncome ? "Pemasukan dihapus" : "Pengeluaran dihapus");
+    } catch (error) {
+      reportError(error, "Gagal menghapus transaksi");
+    }
+  }
+
+  async function saveLimit(values: LimitValues) {
     if (upsertBudget.isPending) return;
     try {
       await upsertBudget.mutateAsync({ ...values, month, year });
-      setBudgetDialog(null);
-      toast.success("Anggaran disimpan");
+      setLimitDialog(null);
+      toast.success("Batas disimpan");
     } catch (error) {
-      reportError(error, "Gagal menyimpan anggaran");
+      reportError(error, "Gagal menyimpan batas");
     }
   }
+
   async function saveGoal(values: GoalFormValues) {
     if (createGoal.isPending || updateGoal.isPending) return;
     try {
@@ -206,6 +279,7 @@ function BudgetContent() {
       reportError(error, "Gagal menyimpan tabungan");
     }
   }
+
   async function confirmFund(amount: number, note: string) {
     if (!fundGoal || addFund.isPending) return;
     try {
@@ -222,37 +296,43 @@ function BudgetContent() {
       reportError(error, "Gagal menambah dana");
     }
   }
+
+  const goalTotals = (goals.data ?? []).reduce(
+    (t, g) => ({
+      saved: t.saved + g.current_amount,
+      target: t.target + g.target_amount,
+    }),
+    { saved: 0, target: 0 },
+  );
+
   const headerAction =
-    tab === "expenses" ? (
-      <Button onClick={() => setExpenseDialog({})}>
+    tab === "month" ? (
+      <Button onClick={() => setTrxDialog({})}>
         <Plus size={16} />
-        Catat pengeluaran
-      </Button>
-    ) : tab === "budgets" ? (
-      <Button onClick={() => setBudgetDialog({})}>
-        <Plus size={16} />
-        Buat anggaran
+        Catat transaksi
       </Button>
     ) : tab === "goals" ? (
       <Button onClick={() => setGoalDialog({})}>
         <Plus size={16} />
-        Tambah tabungan
+        Tabungan baru
       </Button>
     ) : undefined;
+
   return (
     <div className="w-full min-w-0 space-y-4">
       <PageHeader
         title="Keuangan"
         calendarDate={format(date, "yyyy-MM-01")}
-        description="Atur pengeluaran, jaga anggaran, dan wujudkan tabungan keluarga."
+        description="Catat uang masuk-keluar, jaga batas belanja, dan kumpulkan tabungan keluarga."
         action={headerAction}
       />
+
       <div
-        className="flex gap-1 overflow-x-auto rounded-xl border border-border bg-card p-1"
+        className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-card p-1"
         role="tablist"
         aria-label="Menu keuangan"
       >
-        {TABS.map((item) => (
+        {TABS.map((item, index) => (
           <button
             key={item.value}
             id={`finance-tab-${item.value}`}
@@ -261,7 +341,6 @@ function BudgetContent() {
             aria-controls={`finance-panel-${item.value}`}
             tabIndex={tab === item.value ? 0 : -1}
             onKeyDown={(event) => {
-              const index = TABS.findIndex((t) => t.value === tab);
               let next = index;
               if (event.key === "ArrowRight") next = (index + 1) % TABS.length;
               else if (event.key === "ArrowLeft")
@@ -277,200 +356,91 @@ function BudgetContent() {
             }}
             onClick={() => setTab(item.value)}
             className={cn(
-              "min-h-9 flex-1 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold",
+              "min-h-9 rounded-lg px-2 py-2 text-sm font-semibold transition-colors",
               tab === item.value
                 ? "bg-primary-600 text-white"
-                : "text-muted-foreground hover:bg-muted",
+                : "text-muted-foreground hover:bg-muted hover:text-foreground",
             )}
           >
             {item.label}
           </button>
         ))}
       </div>
+
       <section
         role="tabpanel"
         id={`finance-panel-${tab}`}
         aria-labelledby={`finance-tab-${tab}`}
-        className="space-y-4"
       >
-        {(tab === "expenses" || tab === "budgets") && (
-          <>
-            <div className="rounded-2xl border border-border bg-card p-4">
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <button
-                  aria-label="Bulan sebelumnya"
-                  onClick={() => setDate(new Date(year, month - 2, 1))}
-                  className="rounded-lg p-2 hover:bg-muted"
-                >
-                  <ChevronLeft size={16} />
-                </button>
-                <h2 className="text-sm font-semibold capitalize">{period}</h2>
-                <button
-                  aria-label="Bulan berikutnya"
-                  onClick={() => setDate(new Date(year, month, 1))}
-                  className="rounded-lg p-2 hover:bg-muted"
-                >
-                  <ChevronRight size={16} />
-                </button>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-3">
-                {[
-                  {
-                    label: "Anggaran bulan ini",
-                    value:
-                      overview.allocated > 0
-                        ? rupiah(overview.allocated)
-                        : "Belum diatur",
-                    note: "Total batas pengeluaran kategori",
-                  },
-                  {
-                    label: "Pengeluaran",
-                    value: rupiah(overview.spent),
-                    note: `${summary.data?.by_category?.reduce((s, c) => s + c.count, 0) ?? 0} transaksi bulan ini`,
-                  },
-                  {
-                    label:
-                      !monthlyError &&
-                      !monthlyPending &&
-                      overview.allocated > 0 &&
-                      overview.remaining < 0
-                        ? "Melebihi anggaran"
-                        : "Sisa anggaran",
-                    value:
-                      overview.allocated > 0
-                        ? rupiah(Math.abs(overview.remaining))
-                        : "Belum diatur",
-                    note: "Anggaran dikurangi seluruh pengeluaran",
-                  },
-                ].map((item) => (
-                  <div key={item.label} className="rounded-xl bg-muted p-3">
-                    <p className="text-xs text-muted-foreground">
-                      {item.label}
-                    </p>
-                    <p className="mt-1 text-lg font-bold">
-                      {monthlyError
-                        ? "Tidak tersedia"
-                        : monthlyPending
-                          ? "Memuat…"
-                          : item.value}
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {!monthlyError && !monthlyPending && item.note}
-                    </p>
-                  </div>
-                ))}
-              </div>
-              {!monthlyError &&
-                !monthlyPending &&
-                overview.unallocated.length > 0 && (
-                  <p className="mt-3 text-xs text-muted-foreground">
-                    Belum ada anggaran untuk:{" "}
-                    {overview.unallocated.map((c) => c.category).join(", ")}.
-                    Pengeluarannya tetap termasuk dalam total.
-                  </p>
-                )}
+        {tab === "month" && (
+          <div className="grid items-start gap-4 lg:grid-cols-5">
+            <div className="min-w-0 space-y-4 lg:col-span-2">
+              <MonthOverview
+                period={period}
+                income={income}
+                spent={overview.spent}
+                allocated={overview.allocated}
+                loading={monthlyPending}
+                error={monthlyError}
+                onPrev={() => shiftMonth(-1)}
+                onNext={() => shiftMonth(1)}
+                onSetLimit={() => setLimitDialog({})}
+                onAddIncome={() => setTrxDialog({ kind: "income" })}
+              />
+              {monthlyError && (
+                <QueryError
+                  retry={() => {
+                    void budgets.refetch();
+                    void summary.refetch();
+                    void incomes.refetch();
+                  }}
+                />
+              )}
+              {monthlyPending ? (
+                <Skeleton className="h-48 rounded-2xl" />
+              ) : (
+                !monthlyError && (
+                  <LimitList
+                    rows={rows}
+                    onAdd={() => setLimitDialog({})}
+                    onEdit={(row) =>
+                      setLimitDialog({
+                        budget: row.budget,
+                        category: row.category,
+                      })
+                    }
+                  />
+                )
+              )}
             </div>
-            {monthlyError && (
-              <QueryError
-                retry={() => {
-                  void budgets.refetch();
-                  void summary.refetch();
-                }}
-              />
-            )}
-          </>
-        )}
-        {tab === "expenses" && (
-          <>
-            <div className="flex flex-wrap items-center gap-2">
-              <label htmlFor="expense-filter" className="text-sm">
-                Kategori
-              </label>
-              <select
-                id="expense-filter"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="max-w-full rounded-xl border border-border bg-card px-3 py-2 text-sm"
-              >
-                <option value="">Semua kategori</option>
-                {categories.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </select>
+            <div className="min-w-0 lg:col-span-3">
+              {expenses.isPending || incomes.isPending ? (
+                <Skeleton className="h-72 rounded-2xl" />
+              ) : expenses.isError || incomes.isError ? (
+                <QueryError
+                  retry={() => {
+                    void expenses.refetch();
+                    void incomes.refetch();
+                  }}
+                />
+              ) : (
+                <TransactionList
+                  transactions={mergeTransactions(expenses.data, incomes.data)}
+                  today={today}
+                  onAdd={() => setTrxDialog({})}
+                  onOpen={(t) =>
+                    setTrxDialog(
+                      t.kind === "income"
+                        ? { income: t.source }
+                        : { expense: t.source },
+                    )
+                  }
+                />
+              )}
             </div>
-            {expenses.isPending ? (
-              <Skeleton className="h-32 rounded-2xl" />
-            ) : expenses.isError ? (
-              <QueryError retry={() => void expenses.refetch()} />
-            ) : expenses.data.length === 0 ? (
-              <ContentState
-                title={
-                  category
-                    ? "Belum ada pengeluaran di kategori ini"
-                    : "Belum ada pengeluaran bulan ini"
-                }
-                description="Catat kebutuhan keluarga agar pengeluaran mudah dipantau."
-                illustration={
-                  <Wallet className="mx-auto h-9 w-9 text-primary-600" />
-                }
-                action={
-                  <Button onClick={() => setExpenseDialog({})}>
-                    Catat pengeluaran
-                  </Button>
-                }
-              />
-            ) : (
-              <div className="space-y-2">
-                {expenses.data.map((expense) => (
-                  <button
-                    key={expense.id}
-                    data-calendar-record={expense.id}
-                    onClick={() => setExpenseDialog({ expense })}
-                    className="flex w-full items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 text-left hover:bg-muted"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold">
-                        {expense.category}
-                      </p>
-                      <p className="mt-1 break-words text-xs text-muted-foreground">
-                        {expense.description || "Tanpa catatan"}
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {format(
-                          new Date(`${expense.date.slice(0, 10)}T12:00:00`),
-                          "d MMM yyyy",
-                          { locale },
-                        )}
-                      </p>
-                    </div>
-                    <span className="shrink-0 text-sm font-bold">
-                      {rupiah(expense.amount)}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </>
+          </div>
         )}
-        {tab === "budgets" &&
-          (monthlyPending ? (
-            <Skeleton className="h-32 rounded-2xl" />
-          ) : (
-            !monthlyError && (
-              <BudgetProgress
-                budgets={budgets.data ?? []}
-                actuals={summary.data?.by_category ?? []}
-                onEdit={(cat, _amount, id) =>
-                  setBudgetDialog({
-                    budget: id
-                      ? budgets.data?.find((b) => b.id === id)
-                      : undefined,
-                    category: cat,
-                  })
-                }
-              />
-            )
-          ))}
+
         {tab === "goals" &&
           (goals.isPending ? (
             <Skeleton className="h-40 rounded-2xl" />
@@ -479,88 +449,92 @@ function BudgetContent() {
           ) : goals.data.length === 0 ? (
             <ContentState
               title="Mulai tabungan keluarga"
-              description="Buat target dana darurat, pendidikan, atau liburan dan catat setiap setoran."
+              description="Buat target dana darurat, pendidikan, umrah, atau liburan, lalu catat setiap setoran."
+              illustration={
+                <PiggyBank className="mx-auto h-9 w-9 text-primary-600" />
+              }
               action={
-                <Button onClick={() => setGoalDialog({})}>
-                  Tambah tabungan
-                </Button>
+                <Button onClick={() => setGoalDialog({})}>Tabungan baru</Button>
               }
             />
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {goals.data.map((goal) => (
-                <GoalCard
-                  key={goal.id}
-                  goal={goal}
-                  onEdit={(g) => setGoalDialog({ goal: g })}
-                  onDelete={(g) => setGoalDialog({ goal: g })}
-                  onAddFund={setFundGoal}
-                  onHistory={setHistoryGoal}
-                />
-              ))}
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-2xl border border-border bg-card px-4 py-3">
+                <p className="text-sm text-muted-foreground">
+                  Total terkumpul{" "}
+                  <span className="font-semibold text-foreground tabular-nums">
+                    {rupiah(goalTotals.saved)}
+                  </span>{" "}
+                  dari {rupiah(goalTotals.target)}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {goals.data.length} tabungan ·{" "}
+                  {goals.data.filter((g) => g.is_achieved).length} tercapai
+                </p>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {goals.data.map((goal) => (
+                  <GoalCard
+                    key={goal.id}
+                    goal={goal}
+                    onEdit={(g) => setGoalDialog({ goal: g })}
+                    onAddFund={setFundGoal}
+                    onHistory={setHistoryGoal}
+                  />
+                ))}
+              </div>
             </div>
           ))}
+
         {tab === "shopping" && (
-          <>
-            <p className="text-sm text-muted-foreground">
-              Daftar belanja bersama tidak dibatasi bulan. Centang barang yang
-              sudah dibeli, lalu selesaikan belanja untuk mencatat total sesuai
-              struk.
-            </p>
-            <ShoppingList onCheckout={(items) => setExpenseDialog({ items })} />
-          </>
+          <ShoppingList onCheckout={(items) => setTrxDialog({ items })} />
         )}
       </section>
-      {expenseDialog && (
-        <ExpenseModal
-          isOpen
-          onClose={() => !expensePending && setExpenseDialog(null)}
-          onSave={saveExpense}
-          expense={expenseDialog.expense}
-          isSaving={expensePending}
-          isDeleting={deleteExpense.isPending}
-          title={expenseDialog.items ? "Selesaikan belanja" : undefined}
-          submitLabel={expenseDialog.items ? "Catat belanja" : undefined}
+
+      {trxDialog && (
+        <TransactionModal
+          kind={trxDialog.kind}
+          expense={trxDialog.expense}
+          income={trxDialog.income}
+          shoppingItems={trxDialog.items}
+          extraCategories={categories}
+          saving={trxSaving}
+          deleting={trxDeleting}
+          onClose={() => !trxSaving && setTrxDialog(null)}
+          onSave={saveTransaction}
           onDelete={
-            expenseDialog.expense
-              ? async () => {
-                  if (!window.confirm("Hapus pengeluaran ini?")) return;
-                  try {
-                    await deleteExpense.mutateAsync(expenseDialog.expense!.id);
-                    setExpenseDialog(null);
-                    toast.success("Pengeluaran dihapus");
-                  } catch (error) {
-                    reportError(error, "Gagal menghapus pengeluaran");
-                  }
-                }
+            trxDialog.expense || trxDialog.income
+              ? removeTransaction
               : undefined
           }
         />
       )}
-      {budgetDialog && (
-        <BudgetModal
-          initialCategory={budgetDialog.category}
-          budget={budgetDialog.budget}
+      {limitDialog && (
+        <LimitModal
+          budget={limitDialog.budget}
+          initialCategory={limitDialog.category}
           categories={categories}
+          usedCategories={rows.filter((r) => r.budget).map((r) => r.category)}
+          spent={(c) => rows.find((r) => r.category === c)?.spent ?? 0}
           period={period}
           pending={upsertBudget.isPending || deleteBudget.isPending}
-          onClose={() => setBudgetDialog(null)}
-          onSave={saveBudget}
+          onClose={() => setLimitDialog(null)}
+          onSave={saveLimit}
           onDelete={
-            budgetDialog.budget
+            limitDialog.budget
               ? async () => {
                   if (
                     !window.confirm(
-                      "Hapus batas anggaran ini? Pengeluaran tetap tersimpan.",
+                      "Hapus batas kategori ini? Pengeluarannya tetap tersimpan.",
                     )
                   )
                     return;
                   try {
-                    await deleteBudget.mutateAsync(budgetDialog.budget!.id);
-                    setBudgetDialog(null);
-                    toast.success("Anggaran dihapus");
+                    await deleteBudget.mutateAsync(limitDialog.budget!.id);
+                    setLimitDialog(null);
+                    toast.success("Batas dihapus");
                   } catch (error) {
-                    reportError(error, "Gagal menghapus anggaran");
+                    reportError(error, "Gagal menghapus batas");
                   }
                 }
               : undefined
@@ -579,7 +553,7 @@ function BudgetContent() {
             goalDialog.goal
               ? async () => {
                   if (
-                    !window.confirm("Hapus tabungan beserta akses riwayatnya?")
+                    !window.confirm("Hapus tabungan ini beserta riwayatnya?")
                   )
                     return;
                   try {

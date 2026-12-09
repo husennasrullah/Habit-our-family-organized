@@ -302,6 +302,18 @@ export interface Expense {
   updated_at: string;
 }
 
+export interface Income {
+  id: string;
+  family_id: string;
+  created_by: string;
+  amount: number;
+  category: string;
+  description: string;
+  date: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Budget {
   id: string;
   family_id: string;

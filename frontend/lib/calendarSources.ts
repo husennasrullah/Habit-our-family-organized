@@ -14,7 +14,7 @@ export const CALENDAR_SOURCES = [
   { id: "health", label: "Kesehatan", agenda: false, adult: true },
   { id: "milestone", label: "Milestone", agenda: false, adult: true },
   { id: "expense", label: "Pengeluaran", agenda: false, adult: true },
-  { id: "budget", label: "Periode anggaran", agenda: false, adult: true },
+  { id: "budget", label: "Batas belanja", agenda: false, adult: true },
   { id: "trip_expense", label: "Biaya liburan", agenda: false, adult: true },
 ];
 export const AGENDA_SOURCES = CALENDAR_SOURCES.filter((s) => s.agenda).map(
