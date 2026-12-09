@@ -12,7 +12,11 @@ Dokumen ini adalah panduan kerja untuk agent/AI yang mengimplementasikan project
 
 ## 🚦 STATUS TERKINI & NEXT STEPS
 > Selalu update section ini setiap akhir sesi kerja.
-> **Last updated:** 2026-12-09 (Rapikan menu Tagihan)
+> **Last updated:** 2026-12-09 (Kompas kiblat dalam modal)
+
+### Kompas kiblat dalam modal — 2026-12-09
+- Atas permintaan pengguna: kompas kiblat kini dibuka di modal besar. `components/ibadah/QiblaCard.tsx` hanya ringkasan (dial kecil statis + tombol "Buka kompas"); izin sensor iOS (`DeviceOrientationEvent.requestPermission`) diminta langsung dari ketukan lalu membuka `components/ibadah/QiblaCompassModal.tsx` (baru): piringan SVG ±288px berputar −heading (rotasi kumulatif agar tidak berputar balik melewati 0°/360°), penanda Ka'bah di sudut kiblat, penunjuk arah HP tetap di atas, petunjuk "Putar ke kanan/kiri N°", hijau + getar singkat bila selisih ≤5°, fallback utara-di-atas bila sensor tidak ada (3 dtk) atau izin ditolak, tips kalibrasi angka 8. Helper `angleDelta` di `lib/ibadah.ts` (+ tes). Bug ditemukan saat uji: updater `setDial` memutasi ref sehingga di StrictMode (dipanggil dua kali) putaran hilang — kini dihitung di luar updater.
+- Verifikasi: tsc, lint, npm test (50), `next build` lulus; UI Chrome 390 dengan simulasi `deviceorientationabsolute` (utara → "Putar ke kiri 65°", 297° → "Sudah menghadap kiblat", lintas 0° → −10°, tanpa sensor → fallback, Escape menutup), tanpa error runtime. Belum diuji di HP fisik (akurasi magnetometer bergantung perangkat).
 
 ### Rapikan menu Tagihan — 2026-12-09
 - Atas permintaan pengguna (analisis + rapikan). Logika: ringkasan tidak tumpang tindih lagi — "Masih harus dibayar" (aktif, jatuh tempo s.d. akhir bulan, yang terlambat jadi keterangan merah) dan "Sudah dibayar bulan ini" dari **semua** pembayaran bertanggal bayar bulan ini (backend: `Bill.paid_this_month`/`paid_this_month_count`, dihitung di `BillRepository.List(familyID, from, to)`, bulan WIB via `billToday` + `monthRange`). Pengeluaran hasil bayar tagihan kini **terkunci**: `Expense.bill_id/bill_name` (read-only, join `bill_payments`+`bills` yang belum dihapus di `ExpenseRepository.GetByFamily`), `BudgetService.UpdateExpense/DeleteExpense` → `ErrExpenseFromBill` → 409 "ubah atau batalkan lewat menu Tagihan" (`expenseError` di `budget_handler.go`). Bila tagihannya dihapus, pengeluarannya bebas diubah lagi.

@@ -304,3 +304,9 @@ export function guessTimezone(lng: number): IbadahTimezone {
   if (lng < 126.5) return WITA;
   return WIT;
 }
+
+/** Selisih sudut terpendek dari a ke b dalam rentang (−180, 180]; positif = searah jarum jam. */
+export function angleDelta(a: number, b: number) {
+  const d = ((((b - a) % 360) + 540) % 360) - 180;
+  return d === -180 ? 180 : d;
+}

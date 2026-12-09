@@ -140,3 +140,14 @@ test("nearestCity dan guessTimezone untuk lokasi GPS", () => {
   assert.equal(guessTimezone(119.4), "Asia/Makassar");
   assert.equal(guessTimezone(140.7), "Asia/Jayapura");
 });
+
+test("compass turn direction uses the shortest way round", () => {
+  const { angleDelta } = mod.exports;
+  assert.equal(angleDelta(0, 295), -65); // menghadap utara → kiblat di kiri
+  assert.equal(angleDelta(270, 295), 25); // menghadap barat → putar kanan sedikit
+  assert.equal(angleDelta(350, 10), 20); // melewati 0°
+  assert.equal(angleDelta(10, 350), -20);
+  assert.equal(angleDelta(0, 180), 180);
+  assert.equal(angleDelta(180, 0), 180);
+  assert.equal(angleDelta(295, 295), 0);
+});
