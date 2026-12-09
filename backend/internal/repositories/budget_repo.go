@@ -37,17 +37,37 @@ type ExpenseQueryOpts struct {
 
 func (r *ExpenseRepository) GetByFamily(familyID uuid.UUID, opts ExpenseQueryOpts) ([]models.Expense, error) {
 	var list []models.Expense
-	q := r.db.Where("family_id = ? AND currency = ?", familyID, "IDR")
+	q := r.db.Model(&models.Expense{}).
+		Select("expenses.*, bills.id AS bill_id, bills.name AS bill_name").
+		Joins(billLinkJoin).
+		Where("expenses.family_id = ? AND expenses.currency = ?", familyID, "IDR")
 	if opts.Month > 0 && opts.Year > 0 {
-		q = q.Where("EXTRACT(MONTH FROM date) = ? AND EXTRACT(YEAR FROM date) = ?", opts.Month, opts.Year)
+		q = q.Where("EXTRACT(MONTH FROM expenses.date) = ? AND EXTRACT(YEAR FROM expenses.date) = ?", opts.Month, opts.Year)
 	} else if opts.Year > 0 {
-		q = q.Where("EXTRACT(YEAR FROM date) = ?", opts.Year)
+		q = q.Where("EXTRACT(YEAR FROM expenses.date) = ?", opts.Year)
 	}
 	if opts.Category != "" {
-		q = q.Where("category = ?", opts.Category)
+		q = q.Where("expenses.category = ?", opts.Category)
 	}
-	err := q.Order("date DESC, created_at DESC").Find(&list).Error
+	err := q.Order("expenses.date DESC, expenses.created_at DESC").Find(&list).Error
 	return list, err
+}
+
+// billLinkJoin menautkan pengeluaran ke tagihan aktif (belum dihapus) yang mencatatnya.
+const billLinkJoin = `LEFT JOIN bill_payments ON bill_payments.expense_id = expenses.id AND bill_payments.family_id = expenses.family_id AND bill_payments.deleted_at IS NULL
+	LEFT JOIN bills ON bills.id = bill_payments.bill_id AND bills.deleted_at IS NULL`
+
+// BillName mengembalikan nama tagihan bila pengeluaran ini berasal dari pembayaran tagihan.
+func (r *ExpenseRepository) BillName(id, familyID uuid.UUID) (string, bool, error) {
+	var names []string
+	err := r.db.Raw(`SELECT bills.name FROM bill_payments
+		JOIN bills ON bills.id = bill_payments.bill_id AND bills.deleted_at IS NULL
+		WHERE bill_payments.expense_id = ? AND bill_payments.family_id = ? AND bill_payments.deleted_at IS NULL
+		LIMIT 1`, id, familyID).Scan(&names).Error
+	if err != nil || len(names) == 0 {
+		return "", false, err
+	}
+	return names[0], true, nil
 }
 
 func (r *ExpenseRepository) Update(e *models.Expense) error {

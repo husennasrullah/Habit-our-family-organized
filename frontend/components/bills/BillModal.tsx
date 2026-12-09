@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { ModalFrame } from "@/components/shared/ModalFrame";
 import { Button } from "@/components/ui/button";
+import { MoneyInput } from "@/components/budget/MoneyInput";
 import { EXPENSE_CATEGORIES } from "@/lib/finance";
 import { billToday } from "@/lib/bills";
 import type { BillFormValues } from "@/hooks/useBills";
@@ -117,20 +118,18 @@ export function BillModal({
               onChange={(e) => set("name", e.target.value)}
             />
           </div>
-          <div>
+          <div className="col-span-2">
             <label className={labelClass} htmlFor="bill-amount">
-              Nominal (Rp) <span className="text-red-500">*</span>
+              Nominal biasa <span className="text-red-500">*</span>
             </label>
-            <input
+            <MoneyInput
               id="bill-amount"
-              type="number"
-              inputMode="decimal"
-              min={1}
-              step="0.01"
-              className={inputClass}
-              value={form.amount || ""}
-              onChange={(e) => set("amount", Number(e.target.value))}
+              value={form.amount || null}
+              onChange={(v) => set("amount", v ?? 0)}
             />
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              Kalau nominalnya berubah tiap bulan (mis. listrik), isi perkiraannya. Saat membayar bisa diubah.
+            </p>
           </div>
           <div>
             <label className={labelClass} htmlFor="bill-cycle">
@@ -194,7 +193,7 @@ export function BillModal({
               ))}
             </select>
           </div>
-          <div>
+          <div className="col-span-2">
             <label className={labelClass} htmlFor="bill-payer">
               Penanggung jawab
             </label>

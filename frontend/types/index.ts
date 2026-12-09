@@ -226,6 +226,9 @@ export interface Bill {
   notes: string;
   is_active: boolean;
   last_payment: BillPayment | null;
+  /** Total pembayaran dengan tanggal bayar di bulan berjalan. */
+  paid_this_month?: number;
+  paid_this_month_count?: number;
   created_at: string;
   updated_at: string;
 }
@@ -298,6 +301,9 @@ export interface Expense {
   description: string;
   date: string;
   receipt_url: string;
+  /** Terisi bila pengeluaran dicatat dari pembayaran tagihan. */
+  bill_id?: string | null;
+  bill_name?: string | null;
   created_at: string;
   updated_at: string;
 }

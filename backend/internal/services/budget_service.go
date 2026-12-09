@@ -2,6 +2,7 @@ package services
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -42,6 +43,20 @@ type CreateShoppingItemRequest struct {
 	Quantity string `json:"quantity"`
 	Unit     string `json:"unit"`
 	Category string `json:"category"`
+}
+
+// ErrExpenseFromBill: pengeluaran hasil pembayaran tagihan hanya diubah lewat menu Tagihan.
+var ErrExpenseFromBill = errors.New("pengeluaran dari tagihan")
+
+func (s *BudgetService) ensureNotFromBill(id, familyID uuid.UUID) error {
+	name, linked, err := s.expenseRepo.BillName(id, familyID)
+	if err != nil {
+		return err
+	}
+	if linked {
+		return fmt.Errorf("%w: pengeluaran ini dicatat dari tagihan \u201c%s\u201d; ubah atau batalkan lewat menu Tagihan", ErrExpenseFromBill, name)
+	}
+	return nil
 }
 
 // ─── Service ─────────────────────────────────────────────────────────────────
@@ -123,6 +138,9 @@ func (s *BudgetService) UpdateExpense(id uuid.UUID, req UpdateExpenseRequest, fa
 	if err != nil {
 		return nil, errors.New("pengeluaran tidak ditemukan")
 	}
+	if err := s.ensureNotFromBill(id, familyID); err != nil {
+		return nil, err
+	}
 	if req.Amount != nil {
 		e.Amount = *req.Amount
 	}
@@ -148,6 +166,9 @@ func (s *BudgetService) DeleteExpense(id, familyID uuid.UUID) error {
 	_, err := s.expenseRepo.GetByID(id, familyID)
 	if err != nil {
 		return errors.New("pengeluaran tidak ditemukan")
+	}
+	if err := s.ensureNotFromBill(id, familyID); err != nil {
+		return err
 	}
 	return s.expenseRepo.Delete(id, familyID)
 }

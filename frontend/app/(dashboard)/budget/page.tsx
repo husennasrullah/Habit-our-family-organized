@@ -61,6 +61,8 @@ import {
   rupiah,
 } from "@/lib/finance";
 import { cn } from "@/lib/utils";
+import { useBills } from "@/hooks/useBills";
+import { billSummary, billToday } from "@/lib/bills";
 import type {
   Budget,
   Expense,
@@ -131,6 +133,9 @@ function BudgetContent() {
     year = getYear(date);
   const period = format(date, "MMMM yyyy", { locale });
   const today = localDateKey(new Date());
+  const bills = useBills();
+  const isCurrentMonth = today.slice(0, 7) === format(date, "yyyy-MM");
+  const billInfo = bills.data ? billSummary(bills.data, billToday()) : null;
 
   const expenses = useExpenses(month, year),
     incomes = useIncomes(month, year),
@@ -386,6 +391,15 @@ function BudgetContent() {
                 onNext={() => shiftMonth(1)}
                 onSetLimit={() => setLimitDialog({})}
                 onAddIncome={() => setTrxDialog({ kind: "income" })}
+                billsDue={
+                  isCurrentMonth && billInfo
+                    ? {
+                        total: billInfo.dueTotal,
+                        count: billInfo.dueCount,
+                        overdue: billInfo.overdueCount,
+                      }
+                    : undefined
+                }
               />
               {monthlyError && (
                 <QueryError
@@ -428,13 +442,19 @@ function BudgetContent() {
                   transactions={mergeTransactions(expenses.data, incomes.data)}
                   today={today}
                   onAdd={() => setTrxDialog({})}
-                  onOpen={(t) =>
+                  onOpen={(t) => {
+                    if (t.kind === "expense" && t.source.bill_name) {
+                      toast.info(
+                        `Dicatat dari tagihan “${t.source.bill_name}”. Ubah atau batalkan lewat menu Tagihan.`,
+                      );
+                      return;
+                    }
                     setTrxDialog(
                       t.kind === "income"
                         ? { income: t.source }
                         : { expense: t.source },
-                    )
-                  }
+                    );
+                  }}
                 />
               )}
             </div>

@@ -1,6 +1,13 @@
 "use client";
 
-import { ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
+import Link from "next/link";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  Receipt,
+} from "lucide-react";
 import { rupiah } from "@/lib/finance";
 import { cn } from "@/lib/utils";
 
@@ -16,6 +23,7 @@ export function MonthOverview({
   onNext,
   onSetLimit,
   onAddIncome,
+  billsDue,
 }: {
   period: string;
   income: number;
@@ -27,6 +35,8 @@ export function MonthOverview({
   onNext: () => void;
   onSetLimit: () => void;
   onAddIncome: () => void;
+  /** Tagihan aktif yang belum dibayar sampai akhir bulan (hanya bulan berjalan). */
+  billsDue?: { total: number; count: number; overdue: number };
 }) {
   const net = Math.round((income - spent) * 100) / 100;
   const hasIncome = income > 0;
@@ -128,6 +138,29 @@ export function MonthOverview({
             </dd>
           </div>
         </dl>
+
+        {billsDue && billsDue.count > 0 && (
+          <Link
+            href="/bills"
+            className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-white/10 px-3 py-2 text-xs transition-colors hover:bg-white/15"
+          >
+            <span className="flex min-w-0 items-center gap-1.5 text-primary-100/85">
+              <Receipt className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">
+                Tagihan belum dibayar ({billsDue.count}
+                {billsDue.overdue > 0 ? `, ${billsDue.overdue} telat` : ""})
+              </span>
+            </span>
+            <span
+              className={cn(
+                "shrink-0 font-semibold tabular-nums",
+                billsDue.overdue > 0 ? "text-red-200" : "text-white",
+              )}
+            >
+              {rupiah(billsDue.total)}
+            </span>
+          </Link>
+        )}
 
         {!loading && !error && (
           <div className="mt-4">

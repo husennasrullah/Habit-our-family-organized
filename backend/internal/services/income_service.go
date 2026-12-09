@@ -25,7 +25,9 @@ type IncomeRequest struct {
 	Date        *string  `json:"date"`
 }
 
-type IncomeService struct{ repo *repositories.IncomeRepository }
+type IncomeService struct {
+	repo *repositories.IncomeRepository
+}
 
 func NewIncomeService(repo *repositories.IncomeRepository) *IncomeService {
 	return &IncomeService{repo: repo}

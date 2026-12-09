@@ -130,25 +130,6 @@ function BillsContent() {
     }
   };
 
-  const tiles = [
-    {
-      label: "Belum dibayar bulan ini",
-      value: rupiah(summary.unpaidTotal),
-      note: `${summary.unpaidCount} tagihan`,
-    },
-    {
-      label: "Lewat jatuh tempo",
-      value: rupiah(summary.overdueTotal),
-      note: `${summary.overdueCount} tagihan`,
-      alert: summary.overdueCount > 0,
-    },
-    {
-      label: "Sudah dibayar bulan ini",
-      value: rupiah(summary.paidTotal),
-      note: `${summary.paidCount} tagihan`,
-    },
-  ];
-
   return (
     <div className="space-y-4">
       <PageHeader
@@ -164,10 +145,13 @@ function BillsContent() {
       />
 
       {query.isPending ? (
-        <div className="grid gap-3 sm:grid-cols-3">
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-24 rounded-2xl" />
-          ))}
+        <div className="space-y-3">
+          <Skeleton className="h-24 rounded-2xl" />
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} className="h-44 rounded-2xl" />
+            ))}
+          </div>
         </div>
       ) : query.isError ? (
         <QueryError retry={() => void query.refetch()} />
@@ -185,34 +169,62 @@ function BillsContent() {
         />
       ) : (
         <>
-          <section aria-label="Ringkasan tagihan" className="grid gap-3 sm:grid-cols-3">
-            {tiles.map((tile) => (
-              <div
-                key={tile.label}
+          <section
+            aria-label="Ringkasan tagihan bulan ini"
+            className="grid grid-cols-2 divide-x divide-border rounded-2xl border border-border bg-card"
+          >
+            <div className="min-w-0 p-4">
+              <p className="text-xs text-muted-foreground">
+                Masih harus dibayar
+              </p>
+              <p className="mt-1 truncate text-lg font-bold tabular-nums">
+                {rupiah(summary.dueTotal)}
+              </p>
+              <p
                 className={
-                  tile.alert
-                    ? "rounded-2xl border border-red-200 bg-red-50 p-4 dark:border-red-900 dark:bg-red-950/30"
-                    : "rounded-2xl border border-border bg-card p-4"
+                  summary.overdueCount > 0
+                    ? "text-xs font-medium text-red-600 dark:text-red-300"
+                    : "text-xs text-muted-foreground"
                 }
               >
-                <p className="text-xs text-muted-foreground">{tile.label}</p>
-                <p className="mt-1 text-lg font-semibold text-foreground">{tile.value}</p>
-                <p className="text-xs text-muted-foreground">{tile.note}</p>
-              </div>
-            ))}
+                {summary.overdueCount > 0
+                  ? `${summary.overdueCount} terlambat · ${rupiah(summary.overdueTotal)}`
+                  : summary.dueCount > 0
+                    ? `${summary.dueCount} tagihan sampai akhir bulan`
+                    : "Semua beres bulan ini"}
+              </p>
+            </div>
+            <div className="min-w-0 p-4">
+              <p className="text-xs text-muted-foreground">
+                Sudah dibayar bulan ini
+              </p>
+              <p className="mt-1 truncate text-lg font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
+                {rupiah(summary.paidTotal)}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {summary.paidCount} pembayaran
+              </p>
+            </div>
           </section>
 
-          {BILL_GROUPS.filter((g) => groups[g.state].length > 0).map((group) => (
-            <section key={group.state} aria-labelledby={`bills-${group.state}`}>
-              <h2
-                id={`bills-${group.state}`}
-                className="mb-2 text-sm font-semibold text-foreground"
-              >
-                {group.title}{" "}
-                <span className="text-muted-foreground">({groups[group.state].length})</span>
-              </h2>
+          {BILL_GROUPS.filter((g) => groups[g.group].length > 0).map((group) => (
+            <section key={group.group} aria-labelledby={`bills-${group.group}`}>
+              <div className="mb-2 flex items-baseline justify-between gap-2">
+                <h2
+                  id={`bills-${group.group}`}
+                  className="text-sm font-semibold text-foreground"
+                >
+                  {group.title}{" "}
+                  <span className="font-normal text-muted-foreground">
+                    {groups[group.group].length}
+                  </span>
+                </h2>
+                <p className="truncate text-xs text-muted-foreground">
+                  {group.hint}
+                </p>
+              </div>
               <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                {groups[group.state].map((bill) => (
+                {groups[group.group].map((bill) => (
                   <BillCard
                     key={bill.id}
                     bill={bill}

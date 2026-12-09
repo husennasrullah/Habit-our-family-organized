@@ -1,6 +1,6 @@
 import type { Bill } from "@/types";
 
-export type BillState = "overdue" | "soon" | "upcoming" | "paused";
+export type BillState = "overdue" | "soon" | "paid" | "upcoming" | "paused";
 
 const DAY = 86_400_000;
 const dayNumber = (key: string) => Date.parse(`${key.slice(0, 10)}T00:00:00Z`) / DAY;
@@ -19,11 +19,25 @@ export function billDaysLeft(bill: Pick<Bill, "next_due_date">, today: string) {
   return Math.round(dayNumber(bill.next_due_date) - dayNumber(today));
 }
 
+/** Tombol bayar baru muncul bila jatuh tempo ≤ 14 hari lagi (atau sudah lewat). */
+export const PAYABLE_WITHIN_DAYS = 14;
+
+/** Periode yang jatuh tempo di bulan berjalan sudah dibayar. */
+export function paidThisMonth(bill: Bill, today: string) {
+  return bill.last_payment?.due_date.slice(0, 7) === today.slice(0, 7);
+}
+
+export function canPayNow(bill: Bill, today: string) {
+  return bill.is_active && billDaysLeft(bill, today) <= PAYABLE_WITHIN_DAYS;
+}
+
 export function billState(bill: Bill, today: string): BillState {
   if (!bill.is_active) return "paused";
   const days = billDaysLeft(bill, today);
   if (days < 0) return "overdue";
-  return days <= Math.max(bill.reminder_days, 3) ? "soon" : "upcoming";
+  if (days <= PAYABLE_WITHIN_DAYS) return "soon";
+  if (paidThisMonth(bill, today)) return "paid";
+  return "upcoming";
 }
 
 export function billDueLabel(bill: Bill, today: string) {
@@ -39,21 +53,30 @@ export function billDueLabel(bill: Bill, today: string) {
 export const cycleLabel = (cycle: Bill["cycle"]) =>
   cycle === "yearly" ? "Tahunan" : "Bulanan";
 
-export const BILL_GROUPS: { state: BillState; title: string }[] = [
-  { state: "overdue", title: "Lewat jatuh tempo" },
-  { state: "soon", title: "Segera dibayar" },
-  { state: "upcoming", title: "Berikutnya" },
-  { state: "paused", title: "Dijeda" },
+export type BillGroup = "attention" | "paid" | "upcoming" | "paused";
+export const BILL_GROUPS: { group: BillGroup; title: string; hint: string }[] = [
+  { group: "attention", title: "Perlu dibayar", hint: "Terlambat atau jatuh tempo dalam 14 hari" },
+  { group: "paid", title: "Lunas bulan ini", hint: "Periode bulan ini sudah dibayar" },
+  { group: "upcoming", title: "Berikutnya", hint: "Masih lebih dari 14 hari lagi" },
+  { group: "paused", title: "Dijeda", hint: "Tidak diingatkan dan tidak dihitung" },
 ];
 
+const GROUP_OF: Record<BillState, BillGroup> = {
+  overdue: "attention",
+  soon: "attention",
+  paid: "paid",
+  upcoming: "upcoming",
+  paused: "paused",
+};
+
 export function groupBills(bills: Bill[], today: string) {
-  const groups: Record<BillState, Bill[]> = {
-    overdue: [],
-    soon: [],
+  const groups: Record<BillGroup, Bill[]> = {
+    attention: [],
+    paid: [],
     upcoming: [],
     paused: [],
   };
-  for (const bill of bills) groups[billState(bill, today)].push(bill);
+  for (const bill of bills) groups[GROUP_OF[billState(bill, today)]].push(bill);
   for (const list of Object.values(groups))
     list.sort(
       (a, b) =>
@@ -64,26 +87,27 @@ export function groupBills(bills: Bill[], today: string) {
 }
 
 /**
- * Ringkasan bulan berjalan: yang masih harus dibayar sampai akhir bulan,
- * yang terlambat, dan yang sudah dibayar bulan ini (dari pembayaran terakhir).
+ * Ringkasan bulan berjalan tanpa tumpang tindih: "masih harus dibayar" =
+ * tagihan aktif yang jatuh tempo sampai akhir bulan ini (termasuk yang
+ * terlambat, dihitung juga terpisah sebagai bagian), dan "sudah dibayar" =
+ * semua pembayaran bertanggal bayar bulan ini.
  */
 export function billSummary(bills: Bill[], today: string) {
   const month = today.slice(0, 7);
   const active = bills.filter((b) => b.is_active);
-  const unpaid = active.filter((b) => b.next_due_date.slice(0, 7) <= month);
-  const overdue = active.filter((b) => billDaysLeft(b, today) < 0);
-  const paid = bills.filter(
-    (b) => b.last_payment?.paid_date.slice(0, 7) === month,
-  );
-  const sum = (list: Bill[], pick: (b: Bill) => number) =>
-    list.reduce((total, b) => total + pick(b), 0);
+  const due = active.filter((b) => b.next_due_date.slice(0, 7) <= month);
+  const overdue = due.filter((b) => billDaysLeft(b, today) < 0);
+  const sum = (list: Bill[]) => list.reduce((total, b) => total + b.amount, 0);
   return {
-    unpaidCount: unpaid.length,
-    unpaidTotal: sum(unpaid, (b) => b.amount),
+    dueCount: due.length,
+    dueTotal: sum(due),
     overdueCount: overdue.length,
-    overdueTotal: sum(overdue, (b) => b.amount),
-    paidCount: paid.length,
-    paidTotal: sum(paid, (b) => b.last_payment?.amount ?? 0),
+    overdueTotal: sum(overdue),
+    paidCount: bills.reduce((n, b) => n + (b.paid_this_month_count ?? 0), 0),
+    paidTotal:
+      Math.round(
+        bills.reduce((n, b) => n + (b.paid_this_month ?? 0), 0) * 100,
+      ) / 100,
   };
 }
 

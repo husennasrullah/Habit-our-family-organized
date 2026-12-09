@@ -120,14 +120,18 @@ export function TransactionList({
                       <CategoryIcon category={t.category} kind={t.kind} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium">
-                          {t.description || t.category}
+                          {(t.kind === "expense" && t.source.bill_name) ||
+                            t.description ||
+                            t.category}
                         </span>
                         <span className="block truncate text-xs text-muted-foreground">
-                          {t.description
-                            ? t.category
-                            : t.kind === "income"
-                              ? "Pemasukan"
-                              : "Pengeluaran"}
+                          {t.kind === "expense" && t.source.bill_name
+                            ? `Tagihan · ${t.category}`
+                            : t.description
+                              ? t.category
+                              : t.kind === "income"
+                                ? "Pemasukan"
+                                : "Pengeluaran"}
                         </span>
                       </span>
                       <span

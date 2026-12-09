@@ -13,6 +13,9 @@ type Expense struct {
 	Description string    `gorm:"default:''"               json:"description"`
 	Date        string    `gorm:"type:date;not null"       json:"date"`
 	ReceiptURL  string    `gorm:"default:''"               json:"receipt_url"`
+	// Terisi bila pengeluaran berasal dari pembayaran tagihan (hanya baca).
+	BillID   *uuid.UUID `gorm:"->;-:migration" json:"bill_id,omitempty"`
+	BillName *string    `gorm:"->;-:migration" json:"bill_name,omitempty"`
 }
 
 // Budget — target pengeluaran per kategori per bulan

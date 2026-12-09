@@ -1,7 +1,9 @@
 package handlers
 
 import (
+	"errors"
 	"strconv"
+	"strings"
 	"time"
 
 	"keluarga-app/backend/internal/services"
@@ -31,6 +33,15 @@ func parseMonthYear(c *fiber.Ctx) (int, int) {
 		year = now.Year()
 	}
 	return month, year
+}
+
+// expenseError: pengeluaran dari tagihan → 409 dengan pesan tanpa prefiks; lainnya 400.
+func expenseError(c *fiber.Ctx, err error) error {
+	if errors.Is(err, services.ErrExpenseFromBill) {
+		msg := strings.TrimPrefix(err.Error(), services.ErrExpenseFromBill.Error()+": ")
+		return c.Status(fiber.StatusConflict).JSON(fiber.Map{"message": msg})
+	}
+	return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"message": err.Error()})
 }
 
 // ─── Expenses ─────────────────────────────────────────────────────────────────
@@ -109,7 +120,7 @@ func (h *BudgetHandler) UpdateExpense(c *fiber.Ctx) error {
 
 	expense, err := h.budgetService.UpdateExpense(id, req, familyID)
 	if err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"message": err.Error()})
+		return expenseError(c, err)
 	}
 	return c.JSON(fiber.Map{"data": expense, "message": "pengeluaran diperbarui"})
 }
@@ -127,7 +138,7 @@ func (h *BudgetHandler) DeleteExpense(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"message": "ID tidak valid"})
 	}
 	if err := h.budgetService.DeleteExpense(id, getFamilyID(c)); err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"message": err.Error()})
+		return expenseError(c, err)
 	}
 	return c.JSON(fiber.Map{"message": "pengeluaran dihapus"})
 }

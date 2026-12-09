@@ -19,6 +19,9 @@ type Bill struct {
 	Notes        string       `gorm:"type:text;not null;default:''" json:"notes"`
 	IsActive     bool         `gorm:"not null;default:true" json:"is_active"`
 	LastPayment  *BillPayment `gorm:"-" json:"last_payment"`
+	// Total dan jumlah pembayaran dengan tanggal bayar di bulan berjalan (WIB).
+	PaidThisMonth      float64 `gorm:"-" json:"paid_this_month"`
+	PaidThisMonthCount int     `gorm:"-" json:"paid_this_month_count"`
 }
 
 // BillPayment — satu pembayaran untuk satu periode jatuh tempo, terhubung ke pengeluaran.

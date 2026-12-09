@@ -107,7 +107,9 @@ func mapBillErr(err error) error {
 }
 
 func (s *BillService) List(familyID uuid.UUID) ([]models.Bill, error) {
-	return s.repo.List(familyID)
+	today := billToday(s.now())
+	from, to := monthRange(int(today.Month()), today.Year())
+	return s.repo.List(familyID, from, to)
 }
 
 func (s *BillService) Create(req CreateBillRequest, familyID, userID uuid.UUID) (*models.Bill, error) {

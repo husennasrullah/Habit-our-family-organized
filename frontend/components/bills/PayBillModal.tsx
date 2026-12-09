@@ -6,6 +6,7 @@ import { format, parseISO } from "date-fns";
 import { id as locale } from "date-fns/locale";
 import { ModalFrame } from "@/components/shared/ModalFrame";
 import { Button } from "@/components/ui/button";
+import { MoneyInput } from "@/components/budget/MoneyInput";
 import { rupiah } from "@/lib/finance";
 import { billToday } from "@/lib/bills";
 import type { Bill } from "@/types";
@@ -74,19 +75,15 @@ export function PayBillModal({
           </span>
         </p>
         <div className="grid grid-cols-2 gap-3">
-          <div>
+          <div className="col-span-2">
             <label className="mb-1 block text-xs font-medium" htmlFor="pay-amount">
-              Nominal dibayar (Rp)
+              Nominal dibayar
             </label>
-            <input
+            <MoneyInput
               id="pay-amount"
-              type="number"
-              inputMode="decimal"
-              min={1}
-              step="0.01"
-              className={inputClass}
-              value={amount || ""}
-              onChange={(e) => setAmount(Number(e.target.value))}
+              size="lg"
+              value={amount || null}
+              onChange={(v) => setAmount(v ?? 0)}
             />
           </div>
           <div>

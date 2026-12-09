@@ -21,8 +21,9 @@ func NewBillRepository(db *gorm.DB) *BillRepository { return &BillRepository{db:
 
 func (r *BillRepository) Create(b *models.Bill) error { return r.db.Create(b).Error }
 
-// List mengembalikan tagihan keluarga beserta pembayaran terakhirnya.
-func (r *BillRepository) List(familyID uuid.UUID) ([]models.Bill, error) {
+// List mengembalikan tagihan keluarga beserta pembayaran terakhirnya dan
+// total pembayaran dengan tanggal bayar di rentang [monthFrom, monthTo).
+func (r *BillRepository) List(familyID uuid.UUID, monthFrom, monthTo string) ([]models.Bill, error) {
 	var bills []models.Bill
 	if err := r.db.Where("family_id = ?", familyID).
 		Order("is_active DESC, next_due_date ASC, name ASC").Find(&bills).Error; err != nil {
@@ -41,8 +42,24 @@ func (r *BillRepository) List(familyID uuid.UUID) ([]models.Bill, error) {
 	for i := range latest {
 		byBill[latest[i].BillID] = &latest[i]
 	}
+	var paid []struct {
+		BillID uuid.UUID
+		Total  float64
+		Count  int
+	}
+	if err := r.db.Raw(`SELECT bill_id, SUM(amount) AS total, COUNT(*) AS count FROM bill_payments
+		WHERE family_id = ? AND deleted_at IS NULL AND paid_date >= ?::date AND paid_date < ?::date
+		GROUP BY bill_id`, familyID, monthFrom, monthTo).Scan(&paid).Error; err != nil {
+		return nil, err
+	}
 	for i := range bills {
 		bills[i].LastPayment = byBill[bills[i].ID]
+		for _, p := range paid {
+			if p.BillID == bills[i].ID {
+				bills[i].PaidThisMonth = p.Total
+				bills[i].PaidThisMonthCount = p.Count
+			}
+		}
 	}
 	return bills, nil
 }
