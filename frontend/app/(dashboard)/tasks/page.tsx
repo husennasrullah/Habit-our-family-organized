@@ -11,6 +11,7 @@ import {
 import { isAxiosError } from "axios";
 import { toast } from "sonner";
 import { useCalendarContext } from "@/hooks/useCalendarContext";
+import { useQuickAction } from "@/hooks/useQuickAction";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { QueryError } from "@/components/shared/QueryError";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -47,6 +48,7 @@ export default function TasksPage() {
     status: TaskStatus;
   } | null>(null);
   const [search, setSearch] = useState("");
+  useQuickAction({ task: () => setDialog({ status: "pending" }) });
   const [member, setMember] = useState("");
   const [due, setDue] = useState<DueFilter>("all");
   const [mobileStatus, setMobileStatus] = useState<TaskStatus>("pending");

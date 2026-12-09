@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
+  NAV_GROUPS,
   navigation,
   isNavigationActive,
   canSeeNavigation,
@@ -127,24 +128,25 @@ export function Sidebar() {
           </button>
         </div>
         <nav className="sidebar-navigation">
-          {["Sehari-hari", "Keluarga", "Akun"].map((group) => (
-            <div key={group} className="sidebar-group">
-              <p
-                className={cn(
-                  "sidebar-group-label",
-                  sidebarCollapsed && "lg:sr-only",
-                )}
-              >
-                {group}
-              </p>
-              <ul>
-                {navigation
-                  .filter(
-                    (item) =>
-                      item.group === group &&
-                      canSeeNavigation(item.href, user?.role),
-                  )
-                  .map(({ href, label, icon: Icon }) => {
+          {NAV_GROUPS.map((group) => {
+            const items = navigation.filter(
+              (item) =>
+                item.group === group && canSeeNavigation(item.href, user?.role),
+            );
+            // Grup tanpa menu yang boleh dilihat (mis. Keuangan untuk anak) disembunyikan.
+            if (items.length === 0) return null;
+            return (
+              <div key={group} className="sidebar-group">
+                <p
+                  className={cn(
+                    "sidebar-group-label",
+                    sidebarCollapsed && "lg:sr-only",
+                  )}
+                >
+                  {group}
+                </p>
+                <ul>
+                  {items.map(({ href, label, icon: Icon }) => {
                     const active = isNavigationActive(pathname, href);
                     return (
                       <li key={href}>
@@ -174,9 +176,10 @@ export function Sidebar() {
                       </li>
                     );
                   })}
-              </ul>
-            </div>
-          ))}
+                </ul>
+              </div>
+            );
+          })}
         </nav>
         <div className="sidebar-footer">
           {user && (

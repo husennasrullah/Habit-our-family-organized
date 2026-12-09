@@ -12,7 +12,13 @@ Dokumen ini adalah panduan kerja untuk agent/AI yang mengimplementasikan project
 
 ## 🚦 STATUS TERKINI & NEXT STEPS
 > Selalu update section ini setiap akhir sesi kerja.
-> **Last updated:** 2026-12-09 (Kompas kiblat dalam modal)
+> **Last updated:** 2026-12-09 (Susun ulang sidebar + menu bawah dengan tombol Catat cepat)
+
+### Susun ulang sidebar + menu bawah dengan tombol "Catat cepat" — 2026-12-09
+- `lib/navigation.ts`: grup baru `NAV_GROUPS` = Harian (Beranda, Ibadah, Tugas, Kalender, Jadwal Makan) · Keuangan (Keuangan, Tagihan) · Keluarga (Anak, Liburan, Kenangan, Dokumen) · Akun. Sidebar menyembunyikan grup yang kosong untuk peran itu (mis. Keuangan bagi anak).
+- Menu bawah HP (tetap melayang): `bottomNavigation(role)` → Beranda · Ibadah · [+] · Tugas · Keuangan (tanpa akses keuangan: Jadwal Makan). Tombol + bulat amber menonjol di tengah membuka panel "Catat cepat" (`quickActions(role)`): Pengeluaran, Pemasukan, Tugas, Agenda, Belanja, Kenangan, disaring per peran (anak: Tugas, Agenda).
+- Aksi membuka halaman tujuan dengan `?new=<aksi>`; `hooks/useQuickAction.ts` di halaman budget/tasks/calendar/memories langsung membuka form-nya lalu menghapus parameter (refresh tidak membuka lagi). Bila sudah di halaman yang sama, `launchQuickAction` memicu event `habit:quick-action`. Belanja memfokuskan input `#shopping-new-item`.
+- Verifikasi: tsc, lint, npm test (50), `next build`; UI Chrome 390 terang/gelap + 1440 (dewasa & anak): semua 6 aksi membuka form yang benar, halaman sama juga jalan, Escape menutup panel, tanpa error runtime.
 
 ### Kompas kiblat dalam modal — 2026-12-09
 - Atas permintaan pengguna: kompas kiblat kini dibuka di modal besar. `components/ibadah/QiblaCard.tsx` hanya ringkasan (dial kecil statis + tombol "Buka kompas"); izin sensor iOS (`DeviceOrientationEvent.requestPermission`) diminta langsung dari ketukan lalu membuka `components/ibadah/QiblaCompassModal.tsx` (baru): piringan SVG ±288px berputar −heading (rotasi kumulatif agar tidak berputar balik melewati 0°/360°), penanda Ka'bah di sudut kiblat, penunjuk arah HP tetap di atas, petunjuk "Putar ke kanan/kiri N°", hijau + getar singkat bila selisih ≤5°, fallback utara-di-atas bila sensor tidak ada (3 dtk) atau izin ditolak, tips kalibrasi angka 8. Helper `angleDelta` di `lib/ibadah.ts` (+ tes). Bug ditemukan saat uji: updater `setDial` memutasi ref sehingga di StrictMode (dipanggil dua kali) putaran hilang — kini dihitung di luar updater.

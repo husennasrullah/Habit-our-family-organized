@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { calendarNow } from "@/lib/calendarUtils";
 import { localDateKey } from "@/lib/dashboard";
 import { useCalendarContext } from "@/hooks/useCalendarContext";
+import { useQuickAction } from "@/hooks/useQuickAction";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { QueryError } from "@/components/shared/QueryError";
 import { ContentState } from "@/components/shared/ContentState";
@@ -166,6 +167,25 @@ function BudgetContent() {
   );
   const [fundGoal, setFundGoal] = useState<FinancialGoal | null>(null);
   const [historyGoal, setHistoryGoal] = useState<FinancialGoal | null>(null);
+
+  // Dari tombol "+" di menu bawah.
+  useQuickAction({
+    expense: () => {
+      setTab("month");
+      setTrxDialog({ kind: "expense" });
+    },
+    income: () => {
+      setTab("month");
+      setTrxDialog({ kind: "income" });
+    },
+    shopping: () => {
+      setTab("shopping");
+      window.setTimeout(
+        () => document.getElementById("shopping-new-item")?.focus(),
+        300,
+      );
+    },
+  });
 
   const actuals = summary.data?.by_category ?? [];
   const overview = financeOverview(budgets.data ?? [], actuals);

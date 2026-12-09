@@ -5,6 +5,7 @@ import { X, ExternalLink } from "lucide-react";
 import { ModalFrame } from "@/components/shared/ModalFrame";
 import { useAuthStore } from "@/stores/authStore";
 import { useCalendarContext } from "@/hooks/useCalendarContext";
+import { useQuickAction } from "@/hooks/useQuickAction";
 import {
   CALENDAR_SOURCES,
   AGENDA_SOURCES,
@@ -102,6 +103,8 @@ export default function CalendarPage() {
     },
     [currentDate],
   );
+
+  useQuickAction({ event: () => handleAddEvent() });
 
   const handleEventClick = useCallback((event: CalendarEvent) => {
     if (event.read_only) {

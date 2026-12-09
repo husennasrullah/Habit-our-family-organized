@@ -111,6 +111,7 @@ export function ShoppingList({
       <div className="flex items-center gap-2 border-b border-border px-3 py-2">
         <input
           ref={inputRef}
+          id="shopping-new-item"
           value={newItem}
           onChange={(e) => setNewItem(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && handleAdd()}

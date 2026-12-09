@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState, useEffect } from "react";
 import { useCalendarContext } from "@/hooks/useCalendarContext";
+import { useQuickAction } from "@/hooks/useQuickAction";
 import { Heart, Images, Plus, Search, X, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
@@ -104,6 +105,7 @@ export default function MemoriesPage() {
       setBusy(false);
     }
   };
+  useQuickAction({ memory: () => void startEdit(null) }, canEdit);
   const refreshEditor = async (id: string) => {
     const { data } = await api.get<{
       data: Memory;
