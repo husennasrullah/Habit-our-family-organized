@@ -12,7 +12,24 @@ Dokumen ini adalah panduan kerja untuk agent/AI yang mengimplementasikan project
 
 ## 🚦 STATUS TERKINI & NEXT STEPS
 > Selalu update section ini setiap akhir sesi kerja.
-> **Last updated:** 2026-12-09 (Tugas: tampilan baru, tugas berulang, hak akses anak, persetujuan, pengingat)
+> **Last updated:** 2026-12-10 (header menu: ukuran judul baru + deskripsi diseragamkan)
+
+### Pembacaan agents.md — 2026-12-10
+- Membaca agents.md di awal sesi. Tidak mengubah kode; hanya baris ini dan Last updated. Perubahan lokal pengguna (daftar "Belum dikerjakan") dipertahankan. Next: tunggu arahan pengguna. Tidak commit/push.
+
+### Header menu: deskripsi diseragamkan — 2026-12-10
+- Review judul tiap menu (PageHeader 20px, deskripsi 13px). Atas arahan pengguna hanya menu yang punya 2 versi deskripsi yang diubah: Keuangan ("Uang masuk-keluar, batas belanja, dan tabungan keluarga."), Tagihan ("Semua jatuh tempo keluarga, lengkap dengan pengingat."), Anak ("Pertumbuhan, vaksin, milestone, dan kesehatan si kecil."). Judul tidak diubah (MENU_CALENDAR_SOURCES memakai teks judul). Lalu PageHeader diperbesar: judul 22px mobile / 26px ≥640px, extrabold, tracking -0.02em; deskripsi 14px ≥640px. tsc + lint lulus; belum dicek visual. Di-commit & push atas permintaan pengguna (bersama perubahan landing).
+
+### Landing: fitur terbaru + bagian PWA — 2026-12-10
+- Atas permintaan pengguna. `landing/app/page.tsx`, `components/FeatureExplorer.tsx` (7 tab: + Ibadah, Tagihan), `Header.tsx` (link "Pasang di HP"), `ProductPreview.tsx`, `Icon.tsx` (ikon baru), `lib/site.ts`, `app/globals.css`. Komponen baru `components/PwaShowcase.tsx`: carousel layar HP pada busur setengah lingkaran (rotasi di sekitar titik jauh di bawah, geser/tombol/keyboard, tanpa autoplay/dependency). Detail di `docs/landing-page.md`.
+- Screenshot baru dari aplikasi nyata (backend lokal port 8092 + DB sementara `habit_landing_tmp` + Redis DB 7, frontend dev port 3100 `.next-qa`; semuanya sudah dihentikan/di-drop/dihapus). Script seed & capture hanya di scratchpad. Port 8090 di mesin ini dipakai proses lain.
+- Verifikasi: typecheck, build, Chrome 360–1920 tanpa overflow/error/temuan axe; carousel diuji tombol, geser, putaran.
+- Belum: `docs/landing-copywriting.md` belum diselaraskan; Kenangan tanpa foto (butuh MinIO); domain publik/OG/sitemap masih menunggu domain. Tidak commit/push.
+
+### Cek landing page — 2026-12-10
+- `landing/`: typecheck dan build lulus (Node 24). Preview statis + Chrome headless pada 360/390/768/1440: tanpa overflow horizontal, gambar rusak, error runtime atau temuan axe WCAG A/AA. Gambar yang tampak kosong di screenshot penuh hanya karena lazy-load (sudah dicek ulang). `https://habit.senlabs.web.id` merespons 307 (redirect ke login).
+- Temuan: (1) konten tertinggal dari aplikasi — tidak menyebut Ibadah, Tagihan, Pemasukan, tugas berulang, persetujuan anak, pengingat; tab Tugas masih menyebut "prioritas"; istilah "anggaran" sudah diganti "Batas" di aplikasi. (2) Screenshot `public/previews/*.webp` dari 16 Nov (Tugas papan kolom + status Dikerjakan, Keuangan 4 tab) tidak sesuai tampilan sekarang. (3) Teks kecil di HP: pill hero 9px, catatan bawah tombol hero 8px, tombol header 10px. (4) Domain publik landing, canonical, sitemap, gambar Open Graph belum ada.
+- Tidak mengubah kode landing. Alat QA di scratchpad. Next: tunggu pilihan perbaikan pengguna. Tidak commit/push.
 
 ### Tugas: tampilan baru + berulang + persetujuan anak + pengingat — 2026-12-09
 - **Backend**
@@ -31,6 +48,13 @@ Dokumen ini adalah panduan kerja untuk agent/AI yang mengimplementasikan project
   - Beranda: centang dinonaktifkan untuk tugas orang lain (anak). Aksi cepat "Tugas" hanya untuk dewasa.
   - Garis fokus judul modal dihilangkan (`.habit-dialog [tabindex="-1"]:focus`).
   - `lib/tasks.ts` baru: `groupTasks`, `weekProgress`, `filterTasks`, `canCompleteTask`, serta parse/build/describe pengulangan.
+- **Belum dikerjakan (ide, tunggu arahan pengguna):**
+  - Tugas tahap 3: toko hadiah poin untuk anak.
+  - Tagihan: siklus mingguan, 3 bulan dan 6 bulan; autodebit; bayar beberapa periode sekaligus.
+  - Pemasukan belum tampil di Beranda dan Kalender.
+  - `middleware.ts` belum melindungi `/bills`, `/ibadah` dan `/trips`.
+  - `window.confirm` masih dipakai di menu lain (Keuangan, Tagihan, Jadwal Makan, Kenangan, Liburan).
+  - Belum diuji di HP asli: kompas kiblat, menu bawah + Catat cepat, alur persetujuan anak, dan pengingat tugas 06:30.
 - **Verifikasi:** `go test ./...` (dengan `HABIT_TEST_DATABASE_URL`), `npm test` (52), tsc, lint, `next build`. E2E API 33/33. UI Chrome 390 terang/gelap dan 1440, sebagai admin dan anak: setujui, tambah mingguan, hapus lewat dialog, cari, anak menyelesaikan, tugas saudara terkunci, sakelar pengaturan. Tidak ada error runtime.
 
 ### Susun ulang sidebar + menu bawah dengan tombol "Catat cepat" — 2026-12-09

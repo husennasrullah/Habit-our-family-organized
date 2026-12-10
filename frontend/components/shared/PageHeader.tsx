@@ -17,11 +17,11 @@ export function PageHeader({
   return (
     <div className="page-header flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
       <div className="min-w-0">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
+        <h1 className="text-[22px] font-extrabold leading-tight tracking-[-0.02em] text-foreground sm:text-[26px]">
           {title}
         </h1>
         {description && (
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+          <p className="mt-1.5 max-w-2xl text-sm text-muted-foreground sm:text-[14px]">
             {description}
           </p>
         )}

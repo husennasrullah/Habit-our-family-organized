@@ -38,7 +38,7 @@ export default function BillsPage() {
   if (!allowed)
     return (
       <div className="space-y-4">
-        <PageHeader title="Tagihan" description="Tagihan rutin keluarga." />
+        <PageHeader title="Tagihan" description="Semua jatuh tempo keluarga, lengkap dengan pengingat." />
         <ContentState
           title="Akses terbatas"
           description="Menu Tagihan hanya tersedia untuk anggota dewasa keluarga."
@@ -134,7 +134,7 @@ function BillsContent() {
     <div className="space-y-4">
       <PageHeader
         title="Tagihan"
-        description="Listrik, BPJS, SPP, internet: semua jatuh tempo keluarga di satu tempat."
+        description="Semua jatuh tempo keluarga, lengkap dengan pengingat."
         calendarDate={today}
         action={
           <Button onClick={() => openForm(null)}>

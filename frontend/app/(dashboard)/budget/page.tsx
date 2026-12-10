@@ -348,7 +348,7 @@ function BudgetContent() {
       <PageHeader
         title="Keuangan"
         calendarDate={format(date, "yyyy-MM-01")}
-        description="Catat uang masuk-keluar, jaga batas belanja, dan kumpulkan tabungan keluarga."
+        description="Uang masuk-keluar, batas belanja, dan tabungan keluarga."
         action={headerAction}
       />
 

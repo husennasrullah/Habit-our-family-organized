@@ -210,7 +210,7 @@ export default function KidsPage() {
       <div className="kids-page">
         <PageHeader
           title="Anak"
-          description="Catatan tumbuh kembang keluarga."
+          description="Pertumbuhan, vaksin, milestone, dan kesehatan si kecil."
         />
         <div className="kids-empty">
           Menu Anak hanya tersedia untuk anggota dewasa keluarga.
@@ -222,7 +222,7 @@ export default function KidsPage() {
       <div className="space-y-4">
         <PageHeader
           title="Anak"
-          description="Temani setiap langkah tumbuh kembang si kecil."
+          description="Pertumbuhan, vaksin, milestone, dan kesehatan si kecil."
         />
         <Skeleton className="h-24 rounded-2xl" />
         <Skeleton className="h-72 rounded-2xl" />
@@ -233,7 +233,7 @@ export default function KidsPage() {
     <div className="kids-page">
       <PageHeader
         title="Anak"
-        description="Temani setiap langkah tumbuh kembang si kecil."
+        description="Pertumbuhan, vaksin, milestone, dan kesehatan si kecil."
         action={
           <button
             className="kids-button is-primary"
