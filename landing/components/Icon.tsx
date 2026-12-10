@@ -21,7 +21,14 @@ export type IconName =
   | "plane"
   | "folder"
   | "meal"
-  | "users";
+  | "users"
+  | "receipt"
+  | "bell"
+  | "share"
+  | "more"
+  | "monitor"
+  | "refresh"
+  | "plus";
 const paths: Record<IconName, string[]> = {
   arrow: ["M4 12h15m-6-6 6 6-6 6"],
   "arrow-up": ["M6 18 18 6M6 6h12v12"],
@@ -62,6 +69,19 @@ const paths: Record<IconName, string[]> = {
   users: [
     "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 10v-2a7 7 0 0 1 14 0v2M17 4a4 4 0 0 1 0 7m2 4a6 6 0 0 1 3 6",
   ],
+  receipt: [
+    "M5 2h14v20l-3-2-2 2-2-2-2 2-2-2-3 2V2Z",
+    "M9 7h6M9 11h6M9 15h4",
+  ],
+  bell: [
+    "M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9",
+    "M10.3 21a1.9 1.9 0 0 0 3.4 0",
+  ],
+  share: ["M12 3v12M8 7l4-4 4 4", "M5 11v10h14V11"],
+  more: ["M12 5h.01M12 12h.01M12 19h.01"],
+  monitor: ["M3 4h18v12H3zM8 20h8M12 16v4", "M12 7v5m-2.5-2.5L12 12l2.5-2.5"],
+  refresh: ["M20 11a8 8 0 0 0-14.9-3M4 4v4h4", "M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"],
+  plus: ["M12 5v14M5 12h14"],
 };
 export function Icon({
   name,

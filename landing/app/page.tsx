@@ -2,6 +2,7 @@ import Image from "next/image";
 import { Header } from "@/components/Header";
 import { ProductPreview } from "@/components/ProductPreview";
 import { FeatureExplorer } from "@/components/FeatureExplorer";
+import { PwaShowcase } from "@/components/PwaShowcase";
 import { Icon, type IconName } from "@/components/Icon";
 import { APP_URL } from "@/lib/site";
 const routines: {
@@ -12,35 +13,39 @@ const routines: {
 }[] = [
   {
     icon: "sun",
-    time: "SEBELUM MULAI AKTIVITAS",
-    title: "Cek jadwal hari ini.",
-    body: "Buka Beranda untuk melihat agenda dan tugas yang perlu dikerjakan. Jadwal vaksin anak juga bisa dilihat lewat kalender.",
+    time: "SETIAP PAGI",
+    title: "Mulai dari Beranda.",
+    body: "Agenda, tugas, dan menu makan hari ini ada di satu layar. Tiap anggota bisa menerima pengingat tugasnya setiap pagi.",
   },
   {
     icon: "users",
     time: "SAAT BERBAGI TUGAS RUMAH",
     title: "Tentukan siapa yang mengerjakan.",
-    body: "Orang tua menyiapkan bekal, anak merapikan mainan. Bagikan tugas ke anggota keluarga, beri tenggat, lalu lihat mana yang sudah selesai.",
+    body: "Bekal setiap hari, siram tanaman tiap Senin dan Kamis. Anak mencentang tugasnya, orang tua mengecek lalu menyetujuinya.",
   },
   {
     icon: "moon",
-    time: "SETELAH SEHARIAN BERSAMA",
-    title: "Simpan cerita di balik fotonya.",
-    body: "Tambahkan foto, tanggal, dan cerita ke Kenangan. Momen bermain di rumah pun punya catatan yang bisa dibuka lagi.",
+    time: "SEBELUM TIDUR",
+    title: "Tutup hari dengan catatan.",
+    body: "Centang sholat dan amalan hari ini, catat pengeluaran lewat tombol Catat cepat, atau simpan cerita hari ini di Kenangan.",
   },
 ];
 const faqs = [
   [
     "Siapa yang cocok memakai Habit?",
-    "Habit bisa dipakai orang tua dan anak dalam satu keluarga. Anak bisa melihat tugasnya dan menandainya selesai. Orang tua dapat mengelola pengeluaran serta catatan tumbuh kembang anak sesuai peran akunnya.",
+    "Habit bisa dipakai orang tua dan anak dalam satu keluarga. Anak bisa melihat tugasnya, menandainya selesai, dan mencatat ibadahnya. Orang tua mengelola keuangan, tagihan, serta catatan tumbuh kembang anak sesuai peran akunnya.",
   ],
   [
     "Bagaimana mengajak anggota keluarga, termasuk anak?",
     "Buat keluarga di Habit, lalu bagikan kode undangannya. Setiap anggota bergabung dengan akun masing-masing. Setelah anak bergabung, admin mengatur perannya menjadi Anak melalui Pengaturan.",
   ],
   [
-    "Bisa dibuka di HP dan laptop?",
-    "Bisa. Buka Habit melalui browser di HP atau laptop dengan akun yang sama. Pada perangkat dan browser yang mendukung, kamu bisa menambahkannya ke layar utama.",
+    "Apakah perlu mengunduh dari Play Store atau App Store?",
+    "Tidak perlu. Habit adalah aplikasi web progresif (PWA): buka habit.senlabs.web.id di browser HP atau laptop, lalu tambahkan ke layar utama. Setelah dipasang, Habit terbuka layar penuh seperti aplikasi lain.",
+  ],
+  [
+    "Apakah Habit bisa mengirim pengingat?",
+    "Bisa, setelah notifikasi diaktifkan di Pengaturan: tugas hari ini setiap pagi, tagihan yang mendekati jatuh tempo, serta waktu sholat dan puasa sunnah. Di iPhone, notifikasi hanya tersedia setelah Habit ditambahkan ke layar utama (iOS 16.4 atau lebih baru).",
   ],
   [
     "Apakah Habit bisa dipakai tanpa internet?",
@@ -48,7 +53,7 @@ const faqs = [
   ],
   [
     "Apakah semua anggota bisa melihat catatan anak?",
-    "Akses mengikuti peran anggota dalam keluarga. Catatan anak dan keuangan tersedia untuk admin dan anggota dewasa. Akun anak serta akun hanya-lihat memiliki akses terbatas sesuai menu.",
+    "Akses mengikuti peran anggota dalam keluarga. Catatan anak, keuangan, dan tagihan tersedia untuk admin dan anggota dewasa. Akun anak melihat tugas, kalender, dan ibadahnya; akun hanya-lihat tidak bisa mengubah data.",
   ],
   [
     "Apakah jadwal vaksin dibuat otomatis?",
@@ -91,10 +96,10 @@ export default function Home() {
                 </span>
               </h1>
               <p>
-                Orang tua dan anak bisa berbagi tugas rumah dan melihat jadwal
-                keluarga di Habit. Orang tua juga bisa mencatat pengeluaran
-                serta tumbuh kembang anak, termasuk berat badan dan tanggal
-                vaksin.
+                Orang tua dan anak bisa berbagi tugas rumah, mencatat ibadah
+                harian, dan melihat jadwal keluarga di Habit. Orang tua juga
+                bisa mengatur keuangan dan tagihan, serta mencatat tumbuh
+                kembang anak.
               </p>
               <div className="hero-actions">
                 <AppLink />
@@ -106,7 +111,7 @@ export default function Home() {
               <div className="hero-footnote">
                 <Icon name="heart" size={15} />
                 <span>
-                  Buka di browser HP atau laptop. Masuk atau buat akun.
+                  Pasang di layar utama HP, tanpa toko aplikasi.
                 </span>
               </div>
             </div>
@@ -114,9 +119,9 @@ export default function Home() {
           </div>
           <div className="shell hero-bottom">
             <span>
-              Rencana vaksin, menu makan, dan tenggat tugas.
+              Tenggat tugas, jatuh tempo tagihan, dan jadwal vaksin.
               <br />
-              <strong>Bisa dilihat lewat kalender keluarga.</strong>
+              <strong>Semuanya masuk ke kalender keluarga.</strong>
             </span>
             <div>
               <span>
@@ -128,8 +133,12 @@ export default function Home() {
                 Pembagian tugas
               </span>
               <span>
-                <Icon name="photo" size={17} />
-                Catatan anak
+                <Icon name="moon" size={17} />
+                Ibadah harian
+              </span>
+              <span>
+                <Icon name="receipt" size={17} />
+                Tagihan rutin
               </span>
             </div>
           </div>
@@ -140,15 +149,15 @@ export default function Home() {
               <div>
                 <span className="eyebrow">HABIT DALAM KESEHARIANMU</span>
                 <h2>
-                  Ada jadwal anak.
+                  Ada tugas yang perlu dibagi.
                   <br />
-                  Ada tugas rumah yang perlu dibagi.
+                  Ada tagihan yang perlu diingat.
                 </h2>
               </div>
               <p>
-                Jadwal vaksin perlu dicatat, bekal perlu disiapkan. Gunakan
-                Habit untuk melihat rencana dan membagi tugas dengan anggota
-                keluarga.
+                Bekal perlu disiapkan, listrik perlu dibayar, sholat perlu
+                dijaga. Habit membantu keluarga melihat semuanya dan
+                mengerjakannya bersama.
               </p>
             </div>
             <div className="routine-grid">
@@ -169,7 +178,7 @@ export default function Home() {
           <div className="shell">
             <div className="section-heading centered">
               <span className="eyebrow">
-                DARI URUSAN RUMAH SAMPAI CATATAN ANAK
+                DARI URUSAN RUMAH SAMPAI IBADAH KELUARGA
               </span>
               <h2>
                 Pilih yang ingin
@@ -177,9 +186,9 @@ export default function Home() {
                 kamu rapikan dulu.
               </h2>
               <p>
-                Cek bagaimana Habit menghubungkan jadwal keluarga dengan tugas
-                dan catatan anak. Kamu juga bisa menyiapkan anggaran serta
-                menyimpan foto keluarga.
+                Cek bagaimana Habit menghubungkan jadwal keluarga dengan tugas,
+                ibadah, keuangan, tagihan, dan catatan anak. Semua tampilan di
+                bawah memakai data contoh.
               </p>
             </div>
             <FeatureExplorer />
@@ -219,6 +228,94 @@ export default function Home() {
             </div>
           </div>
         </section>
+        <section className="section pwa-section" id="pwa">
+          <div className="shell">
+            <div className="section-heading centered">
+              <span className="eyebrow">PASANG DI HP, TANPA TOKO APLIKASI</span>
+              <h2>
+                Terasa seperti aplikasi.
+                <br />
+                Langsung dari browser.
+              </h2>
+              <p>
+                Habit adalah aplikasi web progresif (PWA). Tambahkan ke layar
+                utama, lalu Habit terbuka layar penuh dengan menu bawah dan
+                tombol Catat cepat, seperti aplikasi yang diunduh.
+              </p>
+            </div>
+            <PwaShowcase />
+            <div className="pwa-benefits">
+              {(
+                [
+                  {
+                    icon: "phone",
+                    title: "Ikon sendiri di layar utama",
+                    body: "Terbuka layar penuh tanpa bilah alamat, siap dipakai seluruh keluarga.",
+                  },
+                  {
+                    icon: "bell",
+                    title: "Pengingat lewat notifikasi",
+                    body: "Tugas hari ini setiap pagi, tagihan jatuh tempo, dan waktu sholat. Aktifkan di Pengaturan.",
+                  },
+                  {
+                    icon: "refresh",
+                    title: "Selalu versi terbaru",
+                    body: "Tanpa update dari toko aplikasi. Perubahan dari anggota lain langsung muncul di HP-mu.",
+                  },
+                ] as { icon: IconName; title: string; body: string }[]
+              ).map((b) => (
+                <div key={b.title}>
+                  <Icon name={b.icon} size={22} />
+                  <h3>{b.title}</h3>
+                  <p>{b.body}</p>
+                </div>
+              ))}
+            </div>
+            <div className="pwa-install">
+              <h3>Cara memasang Habit</h3>
+              <ol>
+                <li>
+                  <strong>
+                    <Icon name="more" size={18} />
+                    Android · Chrome
+                  </strong>
+                  <p>
+                    Buka habit.senlabs.web.id, lalu ketuk <b>Pasang</b> saat
+                    tawaran muncul. Bisa juga lewat menu ⋮ lalu{" "}
+                    <b>Tambahkan ke layar utama</b>.
+                  </p>
+                </li>
+                <li>
+                  <strong>
+                    <Icon name="share" size={18} />
+                    iPhone · Safari
+                  </strong>
+                  <p>
+                    Ketuk tombol <b>Bagikan</b>, pilih{" "}
+                    <b>Tambahkan ke Layar Utama</b>, lalu ketuk <b>Tambah</b>.
+                  </p>
+                </li>
+                <li>
+                  <strong>
+                    <Icon name="monitor" size={18} />
+                    Laptop · Chrome atau Edge
+                  </strong>
+                  <p>
+                    Klik ikon pasang di ujung kanan bilah alamat, lalu pilih{" "}
+                    <b>Instal</b>. Habit terbuka di jendela sendiri.
+                  </p>
+                </li>
+              </ol>
+              <p>
+                <Icon name="bell" size={14} />
+                Di iPhone dan iPad, notifikasi hanya tersedia setelah Habit
+                dipasang ke layar utama (iOS 16.4 atau lebih baru). Data
+                keluarga tetap butuh koneksi internet untuk dimuat dan
+                disimpan.
+              </p>
+            </div>
+          </div>
+        </section>
         <section className="section steps-section" id="cara-kerja">
           <div className="shell steps-layout">
             <div>
@@ -247,7 +344,7 @@ export default function Home() {
                 },
                 {
                   title: "Tambahkan tugas atau jadwal.",
-                  body: "Pilih siapa yang mengerjakan tugas dan kapan tenggatnya, atau catat agenda pertama di kalender.",
+                  body: "Pilih siapa yang mengerjakan dan kapan tenggatnya, lalu pasang Habit di layar utama HP agar mudah dibuka.",
                 },
               ].map((s, i) => (
                 <li key={s.title}>
@@ -288,16 +385,17 @@ export default function Home() {
               </h2>
               <p>
                 Orang tua mencatat belanja, anak mengecek tugas merapikan
-                mainan, lalu menandainya selesai. Setiap anggota memakai akun
-                sendiri dengan akses sesuai perannya.
+                mainan lalu menandainya selesai, dan orang tua tinggal
+                menyetujuinya. Setiap anggota memakai akun sendiri dengan akses
+                sesuai perannya.
               </p>
               <div className="value-line">
-                <Icon name="phone" size={21} />
+                <Icon name="moon" size={21} />
                 <div>
-                  <h3>Buka di HP atau laptop.</h3>
+                  <h3>Anak punya ruangnya sendiri.</h3>
                   <p>
-                    Gunakan browser untuk mengakses Habit. Pada perangkat yang
-                    mendukung, tambahkan ke layar utama agar mudah dibuka lagi.
+                    Akun anak melihat tugasnya dan mencatat ibadahnya sendiri.
+                    Menu keuangan dan tagihan tetap khusus orang dewasa.
                   </p>
                 </div>
               </div>
@@ -356,8 +454,8 @@ export default function Home() {
                 Keluarga lebih dekat.
               </h2>
               <p>
-                Buka Habit, ajak anggota keluarga, lalu bagikan tugas rumah
-                pertama untuk dikerjakan bersama.
+                Buka Habit, pasang di layar utama, ajak anggota keluarga, lalu
+                bagikan tugas rumah pertama untuk dikerjakan bersama.
               </p>
               <AppLink className="button button-light">Buka Habit</AppLink>
               <span className="final-note">
@@ -378,12 +476,13 @@ export default function Home() {
             />
           </a>
           <p>
-            Atur tugas rumah dan jadwal keluarga.
+            Atur tugas rumah, ibadah, dan keuangan keluarga.
             <br />
             Simpan catatan tumbuh kembang anak.
           </p>
           <nav aria-label="Navigasi footer">
             <a href="#fitur">Fitur</a>
+            <a href="#pwa">Pasang di HP</a>
             <a href="#cara-kerja">Cara kerja</a>
             <a href="#faq">Tanya jawab</a>
             <a href={APP_URL} data-app-link>

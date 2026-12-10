@@ -5,6 +5,7 @@ import { APP_URL } from "@/lib/site";
 import { Icon } from "./Icon";
 const links = [
   { href: "#fitur", label: "Jelajahi fitur" },
+  { href: "#pwa", label: "Pasang di HP" },
   { href: "#cara-kerja", label: "Cara kerja" },
   { href: "#faq", label: "Tanya jawab" },
 ];

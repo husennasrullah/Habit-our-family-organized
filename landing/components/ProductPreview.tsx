@@ -32,10 +32,10 @@ export function ProductPreview() {
             <span className="mini-nav-active">
               <Icon name="calendar" size={17} />
             </span>
+            <Icon name="moon" size={17} />
             <Icon name="task" size={17} />
             <Icon name="wallet" size={17} />
-            <Icon name="baby" size={17} />
-            <Icon name="photo" size={17} />
+            <Icon name="receipt" size={17} />
             <span className="mini-avatar">N</span>
           </aside>
           <div className="mini-main">
@@ -55,7 +55,7 @@ export function ProductPreview() {
                   <br />
                   <strong>Keluarga Pratama.</strong>
                 </p>
-                <span>Cek agenda dan tugas keluarga hari ini.</span>
+                <span>Cek agenda, tugas, dan waktu sholat hari ini.</span>
               </div>
               <Image
                 src="/illustrations/family-banner-v3.webp"
@@ -77,10 +77,10 @@ export function ProductPreview() {
               </div>
               <div>
                 <span className="mini-icon peach">
-                  <Icon name="calendar" size={15} />
+                  <Icon name="moon" size={15} />
                 </span>
                 <span>
-                  Agenda bersama<strong>2 agenda</strong>
+                  Sholat berikutnya<strong>Ashar 15.15</strong>
                 </span>
               </div>
             </div>
