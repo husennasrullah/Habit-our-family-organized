@@ -371,7 +371,7 @@ func taskWeek(now time.Time) (time.Time, time.Time) {
 	return monday, monday.AddDate(0, 0, 7)
 }
 func (s *TaskService) GetLeaderboard(familyID uuid.UUID) ([]repositories.LeaderboardEntry, error) {
-	start, end := taskWeek(time.Now())
+	start, end := taskWeek(s.now())
 	return s.taskRepo.GetLeaderboard(familyID, start, end)
 }
 
