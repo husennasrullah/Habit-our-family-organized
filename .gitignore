@@ -1,0 +1,48 @@
+# ─── Secrets & environment ────────────────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*service-account*.json
+client_secret*.json
+
+# Environment Postman pribadi (berisi token/akun asli)
+*.local.postman_environment.json
+
+# ─── Database & backup ────────────────────────────────────
+*.dump
+*.sql.gz
+*.sqlite
+*.sqlite3
+
+# ─── Build & dependency ───────────────────────────────────
+node_modules/
+.next/
+.next-qa/
+out/
+backend/bin/
+backend/tmp/
+coverage/
+*.tsbuildinfo
+*.log
+
+# Dihasilkan next-pwa saat build
+frontend/public/sw.js
+frontend/public/workbox-*.js
+frontend/public/fallback-*.js
+
+# Hasil script QA browser (frontend/scripts/*-qa.cjs)
+docs/qa/*
+!docs/qa/.gitkeep
+
+# ─── Editor & OS ──────────────────────────────────────────
+.idea/
+.vscode/
+.bob/
+.DS_Store
+Thumbs.db

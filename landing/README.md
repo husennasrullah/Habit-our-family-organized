@@ -34,9 +34,10 @@ Workflow `.github/workflows/landing.yml` memeriksa tipe, membangun, dan menyimpa
 
 - `app/page.tsx`: narasi, FAQ, dan tombol aplikasi.
 - `components/FeatureExplorer.tsx`: tab fitur, mendukung panah kiri/kanan, Home, dan End.
+- `components/PwaShowcase.tsx`: tampilan layar HP dan cara memasang PWA.
 - `app/globals.css`: layout responsif, warna Habit, dan pengaturan reduced motion.
 - `public/brand`, `public/illustrations`: aset identitas yang sudah ada dalam repo.
-- `public/previews`: screenshot fixture aplikasi, menggunakan data contoh. Preview hero adalah ilustrasi HTML, bukan aplikasi interaktif.
+- `public/previews`: screenshot aplikasi dengan data contoh. Preview hero adalah ilustrasi HTML, bukan aplikasi interaktif.
 - Font dan lisensinya ada di `app/fonts/`.
 
-Tidak ada analytics, formulir pengumpulan data, harga langganan, atau klaim testimoni/statistik pengguna. Ide monetisasi tetap diarsipkan dalam `../docs/monetization-ideas.md`.
+Tidak ada analytics, formulir pengumpulan data, harga langganan, atau klaim testimoni/statistik pengguna. Konsep monetisasi yang belum disetujui ada di [`docs/plans/freemium.md`](../docs/plans/freemium.md).
